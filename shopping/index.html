@@ -324,7 +324,7 @@ function hereSheet(){
   const box=$('#sheet>div');
   box.innerHTML=`<h2>Which store are you in?</h2><p>Any branch. The app remembers this spot.</p><div class="stores">${ORDER.filter(s=>s!=='AZ').map(s=>`<button data-t="${s}">${S[s]}</button>`).join('')}<button data-t="HOME">🏠 Home address</button></div>`;
   $('#sheet').classList.add('on');
-  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');if(t.dataset.t==='HOME'){const a=prompt('Home entrance 1 (kept on this phone only)',st.homes[0]||'');if(a===null)return;const b=prompt('Home entrance 2 (optional)',st.homes[1]||'');st.homes=[a,b||''].map(x=>x.trim()).filter(Boolean);st.hi=0;save();render();return}openStore(t.dataset.t);pinHere()};
+  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');if(t.dataset.t==='HOME'){const a=prompt('Home address (kept on this phone only)',st.homes[0]||'');if(a===null)return;st.homes=a.trim()?[a.trim()]:[];st.hi=0;save();render();return}openStore(t.dataset.t);pinHere()};
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
 }
 $('#here').onclick=hereSheet;
