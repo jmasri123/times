@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shopping</title>
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Shopping">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141412" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#faf8f4;--fg:#1d1d1b;--mut:#6b6b66;--card:#fff;--bd:#e4e0d8;--ac:#1f7a4d;--acs:#e6f3ec;--wait:#b0466e;--waits:#f8e8ef;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#141412;--fg:#f1efe9;--mut:#a09d94;--card:#1f1f1c;--bd:#33332e;--ac:#5cc48e;--acs:#1a2e23;--wait:#e48bb0;--waits:#3a2230}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.3 system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 90px) calc(env(safe-area-inset-left,0px) + 12px)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+h1{font-size:26px;margin:2px 2px 10px}
+#add{display:flex;gap:6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:2;background:var(--bg);padding:4px 0 10px}
+#add input{flex:1;min-width:0;font:17px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;outline:none}
+#add input:focus{border-color:var(--ac)}
+#add button{flex:none;width:46px;border-radius:12px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center}
+#add button svg{width:20px;height:20px;fill:currentColor}
+#mic.on{background:var(--wait)}
+.empty{color:var(--mut);text-align:center;padding:40px 10px;font-size:15px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.card.w{border-style:dashed;background:transparent}
+.card.p{opacity:.75;background:transparent}
+.hd{display:flex;align-items:baseline;gap:8px;width:100%;text-align:left;padding:11px 12px 4px}
+.hd b{font-size:19px}
+.hd .n{margin-left:auto;font:700 20px ui-monospace,SFMono-Regular,monospace;color:var(--ac)}
+.w .hd .n{color:var(--wait)}
+.p .hd .n{color:var(--mut);font-size:15px}
+.hd i{font-style:normal;font-size:13px;color:var(--mut)}
+.w .hd i{color:var(--wait)}
+.hd .go{width:9px;height:9px;border:solid var(--mut);border-width:2px 2px 0 0;transform:rotate(45deg);align-self:center;margin-left:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 11px}
+.chip{font-size:15px;padding:6px 10px;border-radius:99px;background:var(--acs);color:var(--fg)}
+.w .chip{background:var(--waits)}
+.p .chip{background:none;border:1px solid var(--bd);color:var(--mut)}
+.chip sup{font-size:11px;color:var(--mut);margin-left:3px}
+/* store view */
+#sv{display:none}
+body.store #sv{display:block}body.store #home{display:none}
+.sh{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
+.sh h1{margin:0;flex:1}
+.back{width:38px;height:38px;border-radius:99px;border:1px solid var(--bd);display:flex;align-items:center;justify-content:center}
+.back:before{content:"";width:10px;height:10px;border:solid var(--fg);border-width:0 0 2.5px 2.5px;transform:rotate(45deg);margin-left:4px}
+.pin{font-size:14px;padding:8px 12px;border-radius:99px;border:1px solid var(--bd);color:var(--mut)}
+.pin.ok{border-color:var(--ac);color:var(--ac)}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:13px 12px;margin-bottom:6px;font-size:19px}
+.row:before{content:"";flex:none;width:22px;height:22px;border-radius:99px;border:2px solid var(--bd)}
+.row small{margin-left:auto;font-size:13px;color:var(--mut)}
+.sub{font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:18px 4px 8px}
+/* sheet */
+#sheet{position:fixed;inset:0;background:#0006;display:none;align-items:flex-end;z-index:5}
+#sheet.on{display:flex}
+#sheet>div{width:100%;max-width:560px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+#sheet h2{font-size:20px;margin:0 0 4px}
+#sheet p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.stores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stores button{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:13px 10px;font-size:16px;text-align:left}
+.stores button.on{border-color:var(--ac);background:var(--acs)}
+.stores button em{position:absolute;right:10px;top:12px;font:700 13px ui-monospace,monospace;color:#fff;background:var(--ac);border-radius:99px;width:21px;height:21px;display:flex;align-items:center;justify-content:center;font-style:normal}
+.acts{display:flex;gap:8px;margin-top:14px}
+.acts button{flex:1;padding:13px;border-radius:12px;font-weight:600;border:1px solid var(--bd)}
+.acts .ok{background:var(--ac);color:#fff;border-color:var(--ac)}
+.acts .del{color:var(--wait)}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:99px;padding:11px 8px 11px 18px;display:none;align-items:center;gap:12px;font-size:15px;z-index:6;white-space:nowrap}
+#toast.on{display:flex}
+#toast button{color:var(--ac);font-weight:700;padding:0 10px}
+</style></head><body><main>
+<div id="home">
+  <h1>Shopping</h1>
+  <form id="add"><input id="in" placeholder="Milk, eggs, onions…" autocomplete="off" enterkeyhint="done"><button type="button" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button><button aria-label="Add"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button></form>
+  <div id="plan"></div>
+</div>
+<div id="sv"></div>
+</main>
+<div id="sheet"><div></div></div>
+<div id="toast"><span></span><button>Undo</button></div>
+<script>
+const MIN=3; // items that make a trip worth it
+const S={CW:'Costco',CB:'Costco Business',SP:'Sprouts',AL:'Aldi',WM:'Walmart',AZ:'Amazon'};
+const ORDER=['CW','CB','SP','AL','WM','AZ'];
+// [stores in preference order, names/aliases...]
+const CAT=[
+ [['CB'],'meat','beef','ground beef','lamb','steak','kefta','veal','goat'],
+ [['CB'],'chicken','chicken thighs','chicken breast','chicken wings','drumsticks','whole chicken'],
+ [['CW','CB'],'milk'],
+ [['CB','CW'],'greek yogurt','yogurt'],
+ [['SP','AL'],'produce','vegetables','fruit','tomatoes','onions','red onions','potatoes','sweet potatoes','carrots','cucumbers','lettuce','spinach','kale','arugula','bananas','apples','oranges','clementines','lemons','limes','avocados','peppers','bell peppers','jalapenos','garlic','ginger','cilantro','parsley','mint','zucchini','broccoli','cauliflower','cabbage','celery','mushrooms','eggplant','corn','grapes','strawberries','blueberries','blackberries','mango','pineapple','pears','peaches','melon','watermelon','green beans','asparagus','herbs','scallions','green onions','beets','radishes'],
+ [['CW'],'raspberries'],
+ [['CW'],'pita chips'],
+ [['CW'],'sourdough bread','sourdough','bread'],
+ [['CW'],'black beans'],
+ [['CW'],'tomato sauce','marinara'],
+ [['CW'],'sardines'],
+ [['CW'],'tortilla chips'],
+ [['CW'],'olive oil','oil'],
+ [['AZ'],'spices','cumin','paprika','turmeric','cinnamon','black pepper','ras el hanout','chili powder','cayenne','oregano','saffron','coriander','cloves','nutmeg','garlic powder','onion powder','cardamom','thyme','bay leaves'],
+ [['WM'],'mackerel'],
+ [['WM'],'protein pasta','pasta'],
+ [['WM'],'trash bags','garbage bags'],
+ [['WM'],'canned beans','beans','chickpeas','garbanzo beans','kidney beans','pinto beans','white beans','cannellini beans','lentils'],
+ [['CW','CB'],'laundry stuff','laundry','laundry detergent','detergent','fabric softener','dryer sheets','laundry pods'],
+ [['AL'],'coffee'],
+ [['AL'],'flatbread'],
+ [['AL'],'chocolate'],
+ [['SP','CW','CB'],'eggs'],
+ [['SP','CW','CB'],'butter'],
+ [['CW'],'kimchi'],
+ [['CW'],'albacore tuna','tuna'],
+ [['AL'],'balsamic vinegar','balsamic'],
+ [['CW'],'white vinegar','vinegar'],
+ [['CW','CB'],'bleach','clorox'],
+ [['SP'],'cocoa powder','cocoa'],
+ [['SP'],'chocolate chips'],
+ [['SP'],'taco shells'],
+ [['SP'],'burger buns','buns','hamburger buns'],
+ [['SP','AL'],'sliced cheese','cheese'],
+ [['SP'],'soy sauce'],
+ [['SP'],'ketchup'],
+ [['AL'],'mustard'],
+ [['CW','AL'],'pickles'],
+ [['CW'],'sauerkraut'],
+ [['CW','CB'],'tortillas','tortilla bread','wraps'],
+ [['CW','CB'],'salmon']
+];
+const KEY='shop.v1';
+let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+st=Object.assign({needs:[],cat:{},places:[]},st||{});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+
+// ---------- matching ----------
+const sing=w=>w.length>3&&/ies$/.test(w)?w.slice(0,-3)+'y':w.length>4&&/(oes|ches|shes|sses)$/.test(w)?w.slice(0,-2):w.length>3&&/[^s]s$/.test(w)?w.slice(0,-1):w;
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean).map(sing).join(' ');
+const IDX=[];CAT.forEach(([stores,...names])=>names.forEach(n=>IDX.push([norm(n),stores])));
+function lookup(name){
+  const k=norm(name);
+  if(st.cat[k])return st.cat[k];
+  let best=null,score=0;
+  for(const [n,stores] of IDX){
+    let sc=0;
+    if(n===k)sc=1000;
+    else if((' '+k+' ').includes(' '+n+' '))sc=n.length;
+    if(sc>score){score=sc;best=stores}
+  }
+  return best;
+}
+const storesOf=it=>lookup(it.name)||[];
+
+// ---------- dictation parsing ----------
+function parse(text){
+  return text.toLowerCase()
+   .replace(/\b(hey|okay|ok|so|um|uh|please)\b/g,' ')
+   .replace(/\b(we|i)('re| are| am)? (also )?(need|needs|want|ran out of|are out of|out of|running low on|low on)\b/g,',')
+   .replace(/\b(we're|were|we are) out of\b/g,',')
+   .replace(/\b(and|also|plus|then|need|get|buy)\b/g,',')
+   .split(/[,.;!?\n]+/)
+   .map(s=>s.replace(/\b(some|more|a|an|the|another|bag of|box of|pack of|bottle of|jar of|can of|cans of)\b/g,' ').replace(/\s+/g,' ').trim())
+   .filter(s=>s&&s.length>1);
+}
+
+// ---------- plan ----------
+function plan(){
+  const items=st.needs.map(it=>({it,stores:storesOf(it)}));
+  items.forEach(x=>x.at=x.stores[0]||null);
+  for(let r=0;r<10;r++){
+    const c={};items.forEach(x=>x.at&&(c[x.at]=(c[x.at]||0)+1));
+    const active=s=>s==='AZ'?c[s]>0:c[s]>=MIN;
+    let moved=false;
+    ORDER.filter(s=>s!=='AZ'&&c[s]>0&&c[s]<MIN).sort((a,b)=>c[a]-c[b]).forEach(s=>{
+      items.filter(x=>x.at===s).forEach(x=>{
+        const alt=x.stores.find(o=>o!==s&&active(o));
+        if(alt){x.at=alt;x.from=s;moved=true}
+      });
+    });
+    if(!moved){
+      // merge small stores into one that becomes worth the trip
+      const small=s=>s!=='AZ'&&!active(s);
+      let bestT=null,bestG=0;
+      ORDER.filter(small).forEach(t=>{
+        const g=(c[t]||0)+items.filter(x=>x.at&&x.at!==t&&small(x.at)&&x.stores.includes(t)).length;
+        if(g>=MIN&&g>bestG){bestG=g;bestT=t}
+      });
+      if(!bestT)break;
+      items.filter(x=>x.at&&x.at!==bestT&&small(x.at)&&x.stores.includes(bestT)).forEach(x=>{x.from=x.from||x.at;x.at=bestT});
+    }
+  }
+  const by={};ORDER.forEach(s=>by[s]=[]);
+  items.forEach(x=>x.at&&by[x.at].push(x));
+  const out=ORDER.map(s=>{
+    const n=by[s].length,also=items.filter(x=>x.at!==s&&x.stores.includes(s));
+    return {s,items:by[s],n,also,kind:n===0?'p':(s==='AZ'||n>=MIN?'t':'w')};
+  });
+  const rank={t:0,w:1,p:2};
+  out.sort((a,b)=>rank[a.kind]-rank[b.kind]||b.n-a.n);
+  return {out,unknown:items.filter(x=>!x.at)};
+}
+
+// ---------- render ----------
+function render(){
+  const {out}=plan();
+  if(!st.needs.length){$('#plan').innerHTML='<div class="empty">Nothing needed. Tap the field and dictate what\'s missing.</div>';}
+  else $('#plan').innerHTML=out.filter(o=>o.n||o.also.length).map(o=>{
+    const status=o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
+    const list=o.kind==='p'?o.also:o.items;
+    return `<div class="card ${o.kind==='t'?'':o.kind}"><button class="hd" data-s="${o.s}"><b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.also.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from?`<sup>↪ ${S[x.from]}</sup>`:''}</button>`).join('')}</div></div>`;
+  }).join('');
+  if(cur)renderStore();
+}
+let cur=null;
+function renderStore(){
+  const {out}=plan();const o=out.find(o=>o.s===cur);
+  const pinned=st.places.some(p=>p.s===cur);
+  $('#sv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${S[cur]}</h1><button class="pin ${pinned?'ok':''}">${pinned?'✓ Saved spot':'📍 I\'m here'}</button></div>`+
+   (o.items.length?o.items.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')+
+   (o.also.length?`<div class="sub">Also available here</div>`+o.also.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}<small>${S[x.at]}</small></button>`).join(''):'');
+}
+function openStore(s){cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
+function closeStore(){cur=null;document.body.classList.remove('store');render()}
+
+// ---------- adding ----------
+let queue=[];
+function addText(t){
+  const names=parse(t);if(!names.length)return;
+  for(const n of names){
+    if(st.needs.some(x=>norm(x.name)===norm(n)))continue;
+    const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now()};
+    st.needs.push(it);
+    if(!lookup(n))queue.push(it);
+  }
+  save();render();nextUnknown();
+}
+function nextUnknown(){
+  if($('#sheet').classList.contains('on'))return;
+  const it=queue.shift();if(it&&st.needs.includes(it))editSheet(it,true);
+}
+
+// ---------- sheet ----------
+function editSheet(it,isNew){
+  let sel=[...storesOf(it)];
+  const box=$('#sheet>div');
+  const draw=()=>{box.innerHTML=`<h2>${isNew?'Where do you buy '+esc(it.name.toLowerCase())+'?':esc(it.name)}</h2><p>Tap stores in order of preference. Remembered for next time.</p><div class="stores">${ORDER.map(s=>{const i=sel.indexOf(s);return `<button data-t="${s}" class="${i>=0?'on':''}">${S[s]}${i>=0?`<em>${i+1}</em>`:''}</button>`}).join('')}</div><div class="acts"><button class="del">Remove</button><button class="ok">Save</button></div>`};
+  draw();$('#sheet').classList.add('on');
+  box.onclick=e=>{
+    const t=e.target.closest('[data-t]');
+    if(t){const s=t.dataset.t,i=sel.indexOf(s);i>=0?sel.splice(i,1):sel.push(s);draw();return}
+    if(e.target.closest('.ok')){if(sel.length){st.cat[norm(it.name)]=sel;save()}close()}
+    if(e.target.closest('.del')){st.needs=st.needs.filter(x=>x!==it);save();close()}
+  };
+  const close=()=>{$('#sheet').classList.remove('on');render();setTimeout(nextUnknown,250)};
+  $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
+}
+
+// ---------- bought + undo ----------
+let undo=null,tt;
+function bought(id){
+  const i=st.needs.findIndex(x=>x.id===id);if(i<0)return;
+  const [it]=st.needs.splice(i,1);save();render();
+  undo=()=>{st.needs.splice(Math.min(i,st.needs.length),0,it);save();render()};
+  $('#toast span').textContent='Got '+it.name.toLowerCase();$('#toast').classList.add('on');
+  clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),4000);
+}
+$('#toast button').onclick=()=>{undo&&undo();undo=null;$('#toast').classList.remove('on')};
+
+// ---------- events ----------
+$('#add').onsubmit=e=>{e.preventDefault();addText($('#in').value);$('#in').value='';$('#in').blur()};
+$('#plan').onclick=e=>{
+  const h=e.target.closest('[data-s]');if(h)return openStore(h.dataset.s);
+  const c=e.target.closest('[data-id]');if(c){const it=st.needs.find(x=>x.id===c.dataset.id);it&&editSheet(it,false)}
+};
+$('#sv').onclick=e=>{
+  if(e.target.closest('.back'))return closeStore();
+  if(e.target.closest('.pin'))return pinHere();
+  const b=e.target.closest('[data-b]');if(b)bought(b.dataset.b);
+};
+
+// ---------- dictation (mic button where Safari supports it; keyboard mic always works) ----------
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+  const mic=$('#mic');mic.hidden=false;let rec=null;
+  mic.onclick=()=>{
+    if(rec){rec.stop();return}
+    rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
+    const base=$('#in').value?$('#in').value+', ':'';
+    rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript+' ';$('#in').value=base+t.trim()};
+    rec.onend=()=>{mic.classList.remove('on');rec=null;if($('#in').value.trim()){addText($('#in').value);$('#in').value=''}};
+    rec.onerror=()=>{};
+    mic.classList.add('on');rec.start();
+  };
+}
+
+// ---------- GPS ----------
+function dist(a,b,c,d){const R=6371e3,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.hypot(x,y)*R}
+function pinHere(){
+  if(!navigator.geolocation)return;
+  navigator.geolocation.getCurrentPosition(p=>{
+    st.places.push({s:cur,lat:p.coords.latitude,lng:p.coords.longitude});save();renderStore();
+  },()=>alert('Location is off for this app. Turn it on in Settings › Privacy › Location Services.'),{enableHighAccuracy:true,timeout:10000});
+}
+function autoStore(){
+  if(!st.places.length||!navigator.geolocation||document.hidden)return;
+  navigator.geolocation.getCurrentPosition(p=>{
+    let best=null,bd=300;
+    for(const q of st.places){const d=dist(p.coords.latitude,p.coords.longitude,q.lat,q.lng);if(d<bd){bd=d;best=q.s}}
+    if(best&&!cur&&!$('#sheet').classList.contains('on'))openStore(best);
+  },()=>{},{maximumAge:60000,timeout:8000});
+}
+document.addEventListener('visibilitychange',autoStore);
+render();autoStore();
+</script>
+</body></html>
