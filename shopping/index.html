@@ -70,7 +70,7 @@ body.store #sv{display:block}body.store #home{display:none}
 #toast button{color:var(--ac);font-weight:700;padding:0 10px}
 </style></head><body><main>
 <div id="home">
-  <h1>Shopping</h1>
+  <div class="sh"><h1>Shopping</h1><button class="pin" id="here">📍 I'm at…</button></div>
   <form id="add"><input id="in" placeholder="Milk, eggs, onions…" autocomplete="off" enterkeyhint="done"><button type="button" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button><button aria-label="Add"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button></form>
   <div id="plan"></div>
 </div>
@@ -260,6 +260,15 @@ function editSheet(it,isNew){
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
 }
 
+function hereSheet(){
+  const box=$('#sheet>div');
+  box.innerHTML=`<h2>Which store are you in?</h2><p>Any branch. The app remembers this spot.</p><div class="stores">${ORDER.filter(s=>s!=='AZ').map(s=>`<button data-t="${s}">${S[s]}</button>`).join('')}</div>`;
+  $('#sheet').classList.add('on');
+  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');openStore(t.dataset.t);pinHere()};
+  $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
+}
+$('#here').onclick=hereSheet;
+
 // ---------- bought + undo ----------
 let undo=null,tt;
 function bought(id){
@@ -303,7 +312,7 @@ function dist(a,b,c,d){const R=6371e3,r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r
 function pinHere(){
   if(!navigator.geolocation)return;
   navigator.geolocation.getCurrentPosition(p=>{
-    st.places.push({s:cur,lat:p.coords.latitude,lng:p.coords.longitude});save();renderStore();
+    const s0=cur,la=p.coords.latitude,lo=p.coords.longitude;st.places=st.places.filter(q=>dist(la,lo,q.lat,q.lng)>150);st.places.push({s:s0,lat:la,lng:lo});save();if(cur)renderStore();
   },()=>alert('Location is off for this app. Turn it on in Settings › Privacy › Location Services.'),{enableHighAccuracy:true,timeout:10000});
 }
 function autoStore(){
