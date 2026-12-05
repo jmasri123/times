@@ -171,7 +171,22 @@ function parse(text){
    .replace(/\b(and|also|plus|then|need|get|buy)\b/g,',')
    .split(/[,.;!?\n]+/)
    .map(s=>s.replace(/\b(some|more|a|an|the|another|bag of|box of|pack of|bottle of|jar of|can of|cans of)\b/g,' ').replace(/\s+/g,' ').trim())
-   .filter(s=>s&&s.length>1);
+   .filter(s=>s&&s.length>1)
+   .flatMap(segment)
+   .filter((x,i,a)=>a.findIndex(y=>norm(y)===norm(x))===i);
+}
+// split "milk eggs onion garlic" into known items; unknown words stay together ("dish soap")
+function known(ph){const k=norm(ph);return !!st.cat[k]||IDX.some(([n])=>n===k)}
+function segment(chunk){
+  const w=chunk.split(' '),out=[];let buf=[];
+  for(let i=0;i<w.length;){
+    let hit=0;
+    for(let L=Math.min(4,w.length-i);L>0;L--){if(known(w.slice(i,i+L).join(' '))){hit=L;break}}
+    if(hit){if(buf.length){out.push(buf.join(' '));buf=[]}out.push(w.slice(i,i+hit).join(' '));i+=hit}
+    else buf.push(w[i++]);
+  }
+  if(buf.length)out.push(buf.join(' '));
+  return out;
 }
 
 // ---------- plan ----------
@@ -210,6 +225,9 @@ function plan(){
   out.sort((a,b)=>rank[a.kind]-rank[b.kind]||b.n-a.n);
   return {out,unknown:items.filter(x=>!x.at)};
 }
+
+// split items saved before the splitter existed
+(()=>{let ch=false;st.needs=st.needs.flatMap(it=>{const parts=segment(it.name.toLowerCase());if(parts.length<2)return[it];ch=true;return parts.map((n,j)=>({id:it.id+j,name:cap(n),t:it.t}))}).filter((x,i,a)=>a.findIndex(y=>norm(y.name)===norm(x.name))===i);if(ch)save()})();
 
 // ---------- route ----------
 // address, rough position (for ordering only), opening hours [open,close] Sun..Sat in hours
