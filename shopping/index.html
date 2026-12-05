@@ -38,6 +38,9 @@ h1{font-size:26px;margin:2px 2px 10px}
 .w .chip{background:var(--waits)}
 .p .chip{background:none;border:1px solid var(--bd);color:var(--mut)}
 .chip sup{font-size:11px;color:var(--mut);margin-left:3px}
+.route{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:#fff;background:var(--ac);border-radius:14px;padding:13px 14px;margin-bottom:8px;font-size:16px}
+.route em{font-style:normal;font-weight:700;white-space:nowrap}
+.hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
 #sv{display:none}
 body.store #sv{display:block}body.store #home{display:none}
@@ -205,14 +208,66 @@ function plan(){
   return {out,unknown:items.filter(x=>!x.at)};
 }
 
+// ---------- route ----------
+// address, rough position (for ordering only), opening hours [open,close] Sun..Sat in hours
+const D7=(o,c)=>Array(7).fill([o,c]);
+const INFO={
+ CW:{a:'Costco, 4696 Gardens Park Blvd, Orlando, FL 32839',ll:[28.4959,-81.4238],h:[[10,18],[10,20.5],[10,20.5],[10,20.5],[10,20.5],[10,20.5],[9.5,19]]},
+ CB:{a:'Costco Business Center, 2101 Waterbridge Blvd, Orlando, FL 32837',ll:[28.404,-81.406],h:D7(7,18)},
+ SP:{a:'Sprouts Farmers Market, 7603 Turkey Lake Rd, Orlando, FL 32819',ll:[28.4535,-81.4765],h:D7(7,22)},
+ AL:{a:'ALDI, 11601 Regency Village Dr, Orlando, FL 32821',ll:[28.3895,-81.4885],h:D7(9,21)},
+ WM:{a:'Walmart Supercenter, 8990 Turkey Lake Rd, Orlando, FL 32819',ll:[28.4330,-81.4720],h:D7(6,24)},
+ AP:{a:'Apna Bazaar, S Orange Blossom Trail, Orlando, FL',ll:[28.47,-81.40],h:D7(10,21)}
+};
+const HOME={ll:[28.421,-81.507]}; // rough area; the exact address is saved on the phone only
+let here=null; // last known position
+const km=(a,b)=>dist(a[0],a[1],b[0],b[1])/1000;
+const drive=(a,b)=>km(a,b)*1.4/45*60+4; // minutes
+const SHOP=25; // minutes inside each store
+function spot(s,from){ // nearest saved branch, else the usual one
+  let best=null,bd=1e9;
+  st.places.filter(q=>q.s===s).forEach(q=>{const d=km(from,[q.lat,q.lng]);if(d<bd){bd=d;best=q}});
+  if(best&&(!INFO[s]||bd<km(from,INFO[s].ll)))return {ll:[best.lat,best.lng],a:best.lat+','+best.lng};
+  return INFO[s]?{ll:INFO[s].ll,a:INFO[s].a}:null;
+}
+const openAt=(s,t)=>{const i=INFO[s];if(!i)return true;const d=new Date(t),h=i.h[d.getDay()],x=d.getHours()+d.getMinutes()/60;return x>=h[0]&&x+0.25<=h[1]};
+function perms(a){if(a.length<2)return[a];const r=[];a.forEach((x,i)=>perms(a.filter((_,j)=>j!==i)).forEach(p=>r.push([x,...p])));return r}
+function route(trips){
+  const hll=st.home&&st.home.lat?[st.home.lat,st.home.lng]:HOME.ll;
+  const origin=here||hll,home=hll;
+  const ss=trips.filter(s=>spot(s,origin));
+  if(!ss.length)return null;
+  let best=null;
+  for(const p of perms(ss)){
+    let t=Date.now(),pos=origin;const ok=[],shut=[];
+    for(const s of p){const sp=spot(s,pos),arr=t+drive(pos,sp.ll)*6e4;
+      if(openAt(s,arr)){ok.push(s);t=arr+SHOP*6e4;pos=sp.ll}else shut.push(s)}
+    t+=drive(pos,home)*6e4;
+    const sc=[ok.length,-(t)];
+    if(!best||sc[0]>best.sc[0]||(sc[0]===best.sc[0]&&sc[1]>best.sc[1]))best={sc,ok,shut,end:t};
+  }
+  // Google Maps link: origin = current location, stops in order, back home
+  let pos=origin;const way=best.ok.map(s=>{const sp=spot(s,pos);pos=sp.ll;return sp.a});
+  const homeA=st.home&&st.home.a||'';const dest=homeA||way.pop()||'';
+  best.url='https://www.google.com/maps/dir/?api=1&travelmode=driving'+(here?'&origin='+here.join(','):'')+'&destination='+encodeURIComponent(dest)+(way.length?'&waypoints='+way.map(encodeURIComponent).join('%7C'):'');
+  return best;
+}
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dur=m=>m<60?Math.round(m)+' min':Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0');
+
 // ---------- render ----------
 function render(){
   const {out}=plan();
-  if(!st.needs.length){$('#plan').innerHTML='<div class="empty">Nothing needed. Tap the field and dictate what\'s missing.</div>';}
-  else $('#plan').innerHTML=out.filter(o=>o.n||o.also.length).map(o=>{
-    const status=o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
+  if(!st.needs.length){$('#plan').innerHTML='<div class="empty">Nothing needed. Tap the field and dictate what\'s missing.</div>';if(cur)renderStore();return}
+  const r=route(out.filter(o=>o.kind==='t'&&o.s!=='AZ').map(o=>o.s));
+  if(r){const pos={};r.ok.forEach((s,i)=>pos[s]=i);out.sort((a,b)=>(a.s in pos?pos[a.s]:99)-(b.s in pos?pos[b.s]:99))}
+  const head=r&&r.ok.length?`<a class="route" href="${r.url}" target="_blank"><span><b>${r.ok.length>1?'Route':'Go'}</b> · ${dur((r.end-Date.now())/6e4)} · home by ${clock(r.end)}</span><em>Start ↗</em></a>`:'';
+  $('#plan').innerHTML=head+out.filter(o=>o.n||o.also.length).map(o=>{
+    const step=r&&r.ok.includes(o.s)?`<u>${r.ok.indexOf(o.s)+1}</u>`:'';
+    const shut=r&&r.shut.includes(o.s);
+    const status=shut?`<i>closed by then</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
     const list=o.kind==='p'?o.also:o.items;
-    return `<div class="card ${o.kind==='t'?'':o.kind}"><button class="hd" data-s="${o.s}"><b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.also.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from?`<sup>↪ ${S[x.from]}</sup>`:''}</button>`).join('')}</div></div>`;
+    return `<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.also.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from?`<sup>↪ ${S[x.from]}</sup>`:''}</button>`).join('')}</div></div>`;
   }).join('');
   if(cur)renderStore();
 }
@@ -262,9 +317,9 @@ function editSheet(it,isNew){
 
 function hereSheet(){
   const box=$('#sheet>div');
-  box.innerHTML=`<h2>Which store are you in?</h2><p>Any branch. The app remembers this spot.</p><div class="stores">${ORDER.filter(s=>s!=='AZ').map(s=>`<button data-t="${s}">${S[s]}</button>`).join('')}</div>`;
+  box.innerHTML=`<h2>Which store are you in?</h2><p>Any branch. The app remembers this spot.</p><div class="stores">${ORDER.filter(s=>s!=='AZ').map(s=>`<button data-t="${s}">${S[s]}</button>`).join('')}<button data-t="HOME">🏠 Home address</button></div>`;
   $('#sheet').classList.add('on');
-  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');openStore(t.dataset.t);pinHere()};
+  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');if(t.dataset.t==='HOME'){const a=prompt('Home address (kept on this phone only)',st.home&&st.home.a||'');if(a!==null){st.home=Object.assign(st.home||{},{a:a.trim()});save();render()}return}openStore(t.dataset.t);pinHere()};
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
 }
 $('#here').onclick=hereSheet;
@@ -318,6 +373,7 @@ function pinHere(){
 function autoStore(){
   if(!navigator.geolocation||document.hidden)return;
   navigator.geolocation.getCurrentPosition(p=>{
+    here=[p.coords.latitude,p.coords.longitude];if(!cur)render();
     let best=null,bd=1e9;
     for(const q of st.places.concat(PRESET)){const d=dist(p.coords.latitude,p.coords.longitude,q.lat,q.lng);if(d<(q.r||300)&&d<bd){bd=d;best=q.s}}
     if(best&&!cur&&!$('#sheet').classList.contains('on'))openStore(best);
