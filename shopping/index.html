@@ -128,6 +128,8 @@ const CAT=[
  [['AP'],'rice','basmati rice'],
  [['AP'],'shalgam','turnips']
 ];
+// known branches (approximate spots, wider radius); "I'm here" adds exact ones
+const PRESET=[{s:'CW',lat:28.4959,lng:-81.4238,r:500},{s:'CB',lat:28.404,lng:-81.406,r:500}];
 const KEY='shop.v1';
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 st=Object.assign({needs:[],cat:{},places:[]},st||{});
@@ -217,7 +219,7 @@ function render(){
 let cur=null;
 function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
-  const pinned=st.places.some(p=>p.s===cur);
+  const pinned=st.places.concat(PRESET).some(p=>p.s===cur);
   $('#sv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${S[cur]}</h1><button class="pin ${pinned?'ok':''}">${pinned?'✓ Saved spot':'📍 I\'m here'}</button></div>`+
    (o.items.length?o.items.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')+
    (o.also.length?`<div class="sub">Also available here</div>`+o.also.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}<small>${S[x.at]}</small></button>`).join(''):'');
@@ -305,10 +307,10 @@ function pinHere(){
   },()=>alert('Location is off for this app. Turn it on in Settings › Privacy › Location Services.'),{enableHighAccuracy:true,timeout:10000});
 }
 function autoStore(){
-  if(!st.places.length||!navigator.geolocation||document.hidden)return;
+  if(!navigator.geolocation||document.hidden)return;
   navigator.geolocation.getCurrentPosition(p=>{
-    let best=null,bd=300;
-    for(const q of st.places){const d=dist(p.coords.latitude,p.coords.longitude,q.lat,q.lng);if(d<bd){bd=d;best=q.s}}
+    let best=null,bd=1e9;
+    for(const q of st.places.concat(PRESET)){const d=dist(p.coords.latitude,p.coords.longitude,q.lat,q.lng);if(d<(q.r||300)&&d<bd){bd=d;best=q.s}}
     if(best&&!cur&&!$('#sheet').classList.contains('on'))openStore(best);
   },()=>{},{maximumAge:60000,timeout:8000});
 }
