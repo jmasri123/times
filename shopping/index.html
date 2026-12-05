@@ -43,6 +43,8 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.us{padding:0 2px}.us .chip{background:var(--card);border:1px solid var(--bd);font-size:16px;padding:8px 12px}
+.us .chip.got{background:var(--acs);border-color:var(--ac);text-decoration:line-through;color:var(--mut)}
 #sv{display:none}
 body.store #sv{display:block}body.store #home{display:none}
 .sh{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
@@ -277,14 +279,26 @@ function render(){
   if(cur)renderStore();
 }
 let cur=null;
+// ---------- usually bought here ----------
+st.hist=st.hist||{}; // name -> {store: count}
+let gotNow={}; // ticked this visit
+function logBuy(name,store,d=1){const k=norm(name);const h=st.hist[k]=st.hist[k]||{n:cap(name.toLowerCase())};h[store]=Math.max(0,(h[store]||0)+d);save()}
+function usual(s){
+  const need=new Set(st.needs.map(x=>norm(x.name)));const seen=new Set();const out=[];
+  Object.entries(st.hist).forEach(([k,h])=>{if(h[s]>0){out.push({k,n:h.n,c:h[s]});seen.add(k)}});
+  CAT.forEach(([stores,name])=>{const k=norm(name);if(stores[0]===s&&!seen.has(k)&&k!=='produce'){out.push({k,n:cap(name),c:0});seen.add(k)}});
+  Object.entries(st.cat).forEach(([k,stores])=>{if(stores[0]===s&&!seen.has(k)){out.push({k,n:cap(k),c:0});seen.add(k)}});
+  return out.filter(x=>!need.has(x.k)||gotNow[x.k]).sort((a,b)=>b.c-a.c).slice(0,16);
+}
 function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
   const pinned=st.places.concat(PRESET).some(p=>p.s===cur);
   $('#sv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${S[cur]}</h1><button class="pin ${pinned?'ok':''}">${pinned?'✓ Saved spot':'📍 I\'m here'}</button></div>`+
    (o.items.length?o.items.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')+
-   (o.also.length?`<div class="sub">Also available here</div>`+o.also.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}<small>${S[x.at]}</small></button>`).join(''):'');
+   (o.also.length?`<div class="sub">Also available here</div>`+o.also.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}<small>${S[x.at]}</small></button>`).join(''):'')+
+   ((u=>u.length?`<div class="sub">Usually get here</div><div class="chips us">`+u.map(x=>`<button class="chip${gotNow[x.k]?' got':''}" data-u="${x.k}">${esc(x.n)}</button>`).join('')+'</div>':'')(usual(cur)));
 }
-function openStore(s){cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
+function openStore(s){if(cur!==s)gotNow={};cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
 function closeStore(){cur=null;document.body.classList.remove('store');render()}
 
 // ---------- adding ----------
@@ -333,8 +347,8 @@ $('#here').onclick=hereSheet;
 let undo=null,tt;
 function bought(id){
   const i=st.needs.findIndex(x=>x.id===id);if(i<0)return;
-  const [it]=st.needs.splice(i,1);save();render();
-  undo=()=>{st.needs.splice(Math.min(i,st.needs.length),0,it);save();render()};
+  const [it]=st.needs.splice(i,1);const where=cur||(storesOf(it)[0]);if(where)logBuy(it.name,where);save();render();
+  undo=()=>{st.needs.splice(Math.min(i,st.needs.length),0,it);if(where)logBuy(it.name,where,-1);save();render()};
   $('#toast span').textContent='Got '+it.name.toLowerCase();$('#toast').classList.add('on');
   clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),4000);
 }
@@ -350,6 +364,7 @@ $('#plan').onclick=e=>{
 $('#sv').onclick=e=>{
   if(e.target.closest('.back'))return closeStore();
   if(e.target.closest('.pin'))return pinHere();
+  const u=e.target.closest('[data-u]');if(u){const k=u.dataset.u,h=st.hist[k],n=h?h.n:u.textContent;gotNow[k]=!gotNow[k];logBuy(n,cur,gotNow[k]?1:-1);renderStore();return}
   const b=e.target.closest('[data-b]');if(b)bought(b.dataset.b);
 };
 
