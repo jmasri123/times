@@ -80,8 +80,8 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
 const MIN=3; // items that make a trip worth it
-const S={CW:'Costco',CB:'Costco Business',SP:'Sprouts',AL:'Aldi',WM:'Walmart',AZ:'Amazon'};
-const ORDER=['CW','CB','SP','AL','WM','AZ'];
+const S={CW:'Costco',CB:'Costco Business',SP:'Sprouts',AL:'Aldi',WM:'Walmart',AP:'Apna Bazaar',AZ:'Amazon'};
+const ORDER=['CW','CB','SP','AL','WM','AP','AZ'];
 // [stores in preference order, names/aliases...]
 const CAT=[
  [['CB'],'meat','beef','ground beef','lamb','steak','kefta','veal','goat'],
@@ -124,7 +124,9 @@ const CAT=[
  [['CW','AL'],'pickles'],
  [['CW'],'sauerkraut'],
  [['CW','CB'],'tortillas','tortilla bread','wraps'],
- [['CW','CB'],'salmon']
+ [['CW','CB'],'salmon'],
+ [['AP'],'rice','basmati rice'],
+ [['AP'],'shalgam','turnips']
 ];
 const KEY='shop.v1';
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
