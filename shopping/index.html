@@ -43,6 +43,8 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.row.on{color:var(--mut);text-decoration:line-through}
+.row.on:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--ac)}
 .us{padding:0 2px}.us .chip{background:var(--card);border:1px solid var(--bd);font-size:16px;padding:8px 12px}
 .us .chip.got{background:var(--acs);border-color:var(--ac);text-decoration:line-through;color:var(--mut)}
 #sv{display:none}
@@ -191,7 +193,7 @@ function segment(chunk){
 
 // ---------- plan ----------
 function plan(){
-  const items=st.needs.map(it=>({it,stores:storesOf(it)}));
+  const items=st.needs.filter(it=>!it.got).map(it=>({it,stores:storesOf(it)}));
   items.forEach(x=>x.at=x.stores[0]||null);
   for(let r=0;r<10;r++){
     const c={};items.forEach(x=>x.at&&(c[x.at]=(c[x.at]||0)+1));
@@ -312,12 +314,13 @@ function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
   const pinned=st.places.concat(PRESET).some(p=>p.s===cur);
   $('#sv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${S[cur]}</h1><button class="pin ${pinned?'ok':''}">${pinned?'✓ Saved spot':'📍 I\'m here'}</button></div>`+
-   (o.items.length?o.items.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')+
+   ((g=>(o.items.length||g.length)?o.items.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join('')+g.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')(st.needs.filter(x=>x.got&&x.gs===cur)))+
    (o.also.length?`<div class="sub">Also available here</div>`+o.also.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}<small>${S[x.at]}</small></button>`).join(''):'')+
    ((u=>u.length?`<div class="sub">Usually get here</div><div class="chips us">`+u.map(x=>`<button class="chip${gotNow[x.k]?' got':''}" data-u="${x.k}">${esc(x.n)}</button>`).join('')+'</div>':'')(usual(cur)));
 }
-function openStore(s){if(cur!==s)gotNow={};cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
-function closeStore(){cur=null;document.body.classList.remove('store');render()}
+function clearGot(){const n=st.needs.length;st.needs=st.needs.filter(x=>!x.got);if(st.needs.length!==n)save()}
+function openStore(s){if(cur!==s){gotNow={};clearGot()}cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
+function closeStore(){clearGot();cur=null;document.body.classList.remove('store');render()}
 
 // ---------- adding ----------
 let queue=[];
@@ -364,11 +367,10 @@ $('#here').onclick=hereSheet;
 // ---------- bought + undo ----------
 let undo=null,tt;
 function bought(id){
-  const i=st.needs.findIndex(x=>x.id===id);if(i<0)return;
-  const [it]=st.needs.splice(i,1);const where=cur||(storesOf(it)[0]);if(where)logBuy(it.name,where);save();render();
-  undo=()=>{st.needs.splice(Math.min(i,st.needs.length),0,it);if(where)logBuy(it.name,where,-1);save();render()};
-  $('#toast span').textContent='Got '+it.name.toLowerCase();$('#toast').classList.add('on');
-  clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),4000);
+  const it=st.needs.find(x=>x.id===id);if(!it)return;
+  if(it.got){delete it.got;if(it.gs)logBuy(it.name,it.gs,-1);delete it.gs}
+  else{it.got=Date.now();it.gs=cur||storesOf(it)[0];if(it.gs)logBuy(it.name,it.gs)}
+  save();render();
 }
 $('#toast button').onclick=()=>{undo&&undo();undo=null;$('#toast').classList.remove('on')};
 
@@ -419,6 +421,6 @@ function autoStore(){
   },()=>{},{maximumAge:60000,timeout:8000});
 }
 document.addEventListener('visibilitychange',autoStore);
-render();autoStore();
+clearGot();render();autoStore();
 </script>
 </body></html>
