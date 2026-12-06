@@ -37,7 +37,8 @@ h1{font-size:26px;margin:2px 2px 10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;padding:4px 10px 11px}
 .chip{font-size:15px;padding:6px 10px;border-radius:99px;background:var(--acs);color:var(--fg)}
 .w .chip{background:var(--waits)}
-.p .chip{background:none;border:1px solid var(--bd);color:var(--mut)}
+.p .chip{background:var(--acs);color:var(--fg)}
+.chip.g,.p .chip.g{background:none;border:1px solid var(--bd);color:var(--mut)}
 .chip sup{font-size:11px;color:var(--mut);margin-left:3px}
 .route{display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;color:#fff;background:var(--ac);border-radius:14px;padding:13px 14px;margin-bottom:8px;font-size:16px}
 .route .via{color:#fff;text-decoration:underline;text-underline-offset:3px}
@@ -225,8 +226,9 @@ function plan(){
   const by={};ORDER.forEach(s=>by[s]=[]);
   items.forEach(x=>x.at&&by[x.at].push(x));
   const out=ORDER.map(s=>{
-    const n=by[s].length,also=items.filter(x=>x.at!==s&&x.stores.includes(s));
-    return {s,items:by[s],n,also,kind:n===0?'p':(s==='AZ'||n>=MIN?'t':'w')};
+    const n=by[s].length,shr=x=>x.stores.includes('SP')&&x.stores.includes('AL')&&(s==='SP'||s==='AL');
+    const sh=items.filter(x=>x.at!==s&&x.stores.includes(s)&&shr(x)),also=items.filter(x=>x.at!==s&&x.stores.includes(s)&&!shr(x));
+    return {s,items:by[s],n,sh,also,kind:n===0?'p':(s==='AZ'||n>=MIN?'t':'w')};
   });
   const rank={t:0,w:1,p:2};
   out.sort((a,b)=>rank[a.kind]-rank[b.kind]||b.n-a.n);
@@ -294,12 +296,12 @@ function render(){
   const r=route(out.filter(o=>o.kind==='t'&&o.s!=='AZ').map(o=>o.s));
   if(r){const pos={};r.ok.forEach((s,i)=>pos[s]=i);out.sort((a,b)=>(a.s in pos?pos[a.s]:99)-(b.s in pos?pos[b.s]:99))}
   const head=r&&r.ok.length?`<a class="route" href="${r.url}" target="_blank"><span><b>${r.ok.length>1?'Route':'Go'}</b> · ${dur((r.end-Date.now())/6e4)} · home ${clock(r.end)}${st.homes.length>1?` <button type="button" class="via">via ${esc(homeName(homeA()))} ⇄</button>`:''}</span><em>Start ↗</em></a>`:'';
-  $('#plan').innerHTML=head+out.filter(o=>o.n||o.also.length).map(o=>{
+  $('#plan').innerHTML=head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
     const step=r&&r.ok.includes(o.s)?`<u>${r.ok.indexOf(o.s)+1}</u>`:'';
     const shut=r&&r.shut.includes(o.s);
     const status=shut?`<i>closed by then</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
-    const list=o.kind==='p'?o.also:o.items;
-    return `<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.also.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from&&o.kind!=='p'?`<sup>from ${S[x.from]}</sup>`:''}</button>`).join('')}</div></div>`;
+    const list=(o.kind==='p'?[]:o.items).concat(o.sh),gray=o.kind==='p'?o.also:[];
+    return `<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.sh.length+o.also.length:o.n+o.sh.length}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from&&o.kind!=='p'&&!(x.stores.includes('SP')&&x.stores.includes('AL'))?`<sup>from ${S[x.from]}</sup>`:''}</button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}</button>`).join('')}</div></div>`;
   }).join('');
   if(cur)renderStore();
 }
@@ -319,7 +321,7 @@ function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
   const pinned=st.places.concat(PRESET).some(p=>p.s===cur);
   $('#sv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${S[cur]}</h1><button class="pin ${pinned?'ok':''}">${pinned?'✓ Saved spot':'📍 I\'m here'}</button></div>`+
-   ((g=>(o.items.length||g.length)?o.items.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join('')+g.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')(st.needs.filter(x=>x.got&&x.gs===cur)))+
+   ((g=>(o.items.length||o.sh.length||g.length)?o.items.concat(o.sh).map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join('')+g.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')(st.needs.filter(x=>x.got&&x.gs===cur)))+
    (o.also.length?`<div class="sub">Also available here</div>`+o.also.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}<small>${S[x.at]}</small></button>`).join(''):'')+
    ((u=>u.length?`<div class="sub">Usually get here</div><div class="chips us">`+u.map(x=>`<button class="chip${gotNow[x.k]?' got':''}" data-u="${x.k}">${esc(x.n)}</button>`).join('')+'</div>':'')(usual(cur)));
 }
