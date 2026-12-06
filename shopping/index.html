@@ -96,7 +96,10 @@ const CAT=[
  [['CB'],'chicken','chicken thighs','chicken breast','chicken wings','drumsticks','whole chicken'],
  [['CW','CB'],'milk'],
  [['CB','CW'],'greek yogurt','yogurt'],
- [['SP','AL'],'produce','vegetables','fruit','tomatoes','onions','red onions','potatoes','sweet potatoes','carrots','cucumbers','lettuce','spinach','kale','arugula','bananas','apples','oranges','clementines','lemons','limes','avocados','peppers','bell peppers','jalapenos','garlic','ginger','cilantro','parsley','mint','zucchini','broccoli','cauliflower','cabbage','celery','mushrooms','eggplant','corn','grapes','strawberries','blueberries','blackberries','mango','pineapple','pears','peaches','melon','watermelon','green beans','asparagus','herbs','scallions','green onions','beets','radishes'],
+ [['SP','AL'],'produce','vegetables','fruit','tomatoes','onions','red onions','potatoes','sweet potatoes','carrots','cucumbers','lettuce','spinach','kale','arugula','bananas','apples','oranges','clementines','lemons','limes','avocados','peppers','bell peppers','jalapenos','garlic','cilantro','parsley','mint','zucchini','broccoli','cauliflower','cabbage','celery','mushrooms','eggplant','corn','grapes','strawberries','blueberries','blackberries','mango','pineapple','pears','peaches','melon','watermelon','green beans','asparagus','herbs','scallions','green onions','beets','radishes'],
+ [['AL','SP'],'ginger','fresh ginger'],
+ [['CW'],'paper towels','paper towel'],
+ [['CW'],'toilet paper'],
  [['CW'],'raspberries'],
  [['CW'],'pita chips'],
  [['CW'],'sourdough bread','sourdough','bread'],
@@ -153,6 +156,7 @@ const IDX=[];CAT.forEach(([stores,...names])=>names.forEach(n=>IDX.push([norm(n)
 function lookup(name){
   const k=norm(name);
   if(st.cat[k])return st.cat[k];
+  if(/\bpowder\b/.test(k)&&!IDX.some(([n])=>n===k))return ['AZ'];
   let best=null,score=0;
   for(const [n,stores] of IDX){
     let sc=0;
