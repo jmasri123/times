@@ -88,7 +88,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
 const MIN=3; // items that make a trip worth it
-const S={CW:'Costco',CB:'Costco Business',SP:'Sprouts',AL:'Aldi',WM:'Walmart',AP:'Apna Bazaar',AZ:'Amazon'};
+const S={CW:'Costco Warehouse',CB:'Costco Business Center',SP:'Sprouts',AL:'Aldi',WM:'Walmart',AP:'Apna Bazaar',AZ:'Amazon'};
 const ORDER=['CW','CB','SP','AL','WM','AP','AZ'];
 // [stores in preference order, names/aliases...]
 const CAT=[
@@ -98,8 +98,8 @@ const CAT=[
  [['CB','CW'],'greek yogurt','yogurt'],
  [['SP','AL'],'produce','vegetables','fruit','tomatoes','onions','red onions','potatoes','sweet potatoes','carrots','cucumbers','lettuce','spinach','kale','arugula','bananas','apples','oranges','clementines','lemons','limes','avocados','peppers','bell peppers','jalapenos','garlic','cilantro','parsley','mint','zucchini','broccoli','cauliflower','cabbage','celery','mushrooms','eggplant','corn','grapes','strawberries','blueberries','blackberries','mango','pineapple','pears','peaches','melon','watermelon','green beans','asparagus','herbs','scallions','green onions','beets','radishes'],
  [['AL','SP'],'ginger','fresh ginger'],
- [['CW'],'paper towels','paper towel'],
- [['CW'],'toilet paper'],
+ [['CW','CB'],'paper towels','paper towel'],
+ [['CW','CB'],'toilet paper'],
  [['CW'],'raspberries'],
  [['CW'],'pita chips'],
  [['CW'],'sourdough bread','sourdough','bread'],
@@ -298,7 +298,7 @@ function render(){
     const shut=r&&r.shut.includes(o.s);
     const status=shut?`<i>closed by then</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
     const list=o.kind==='p'?o.also:o.items;
-    return `<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.also.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from?`<sup>↪ ${S[x.from]}</sup>`:''}</button>`).join('')}</div></div>`;
+    return `<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.also.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from&&o.kind!=='p'?`<sup>from ${S[x.from]}</sup>`:''}</button>`).join('')}</div></div>`;
   }).join('');
   if(cur)renderStore();
 }
