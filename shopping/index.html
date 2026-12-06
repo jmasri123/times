@@ -15,10 +15,10 @@ html,body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.3 system-ui,
 main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) calc(env(safe-area-inset-right,0px) + 12px) calc(env(safe-area-inset-bottom,0px) + 90px) calc(env(safe-area-inset-left,0px) + 12px)}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 h1{font-size:26px;margin:2px 2px 10px}
-#add{display:flex;gap:6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:2;background:var(--bg);padding:4px 0 10px}
-#add input{flex:1;min-width:0;font:17px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;outline:none}
-#add input:focus{border-color:var(--ac)}
-#add button{flex:none;width:46px;border-radius:12px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center}
+#add{display:flex;align-items:flex-start;gap:6px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 4px);z-index:2;background:var(--bg);padding:4px 0 10px}
+#add textarea{flex:1;resize:none;overflow:hidden;line-height:1.35;max-height:40vh;overflow-y:auto;min-width:0;font:17px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;outline:none}
+#add textarea:focus{border-color:var(--ac)}
+#add button{flex:none;width:46px;height:46px;border-radius:12px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center}
 #add button svg{width:20px;height:20px;fill:currentColor}
 #mic.on{background:var(--wait)}
 .empty{color:var(--mut);text-align:center;padding:40px 10px;font-size:15px}
@@ -79,7 +79,7 @@ body.store #sv{display:block}body.store #home{display:none}
 </style></head><body><main>
 <div id="home">
   <div class="sh"><h1>Shopping</h1><button class="pin" id="here">📍 I'm at…</button></div>
-  <form id="add"><input id="in" placeholder="Milk, eggs, onions…" autocomplete="off" enterkeyhint="done"><button type="button" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button><button aria-label="Add"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button></form>
+  <form id="add"><textarea id="in" rows="1" placeholder="Milk, eggs, onions…" autocomplete="off" enterkeyhint="done"></textarea><button type="button" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button><button aria-label="Add"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button></form>
   <div id="plan"></div>
 </div>
 <div id="sv"></div>
@@ -379,7 +379,10 @@ function bought(id){
 $('#toast button').onclick=()=>{undo&&undo();undo=null;$('#toast').classList.remove('on')};
 
 // ---------- events ----------
-$('#add').onsubmit=e=>{e.preventDefault();addText($('#in').value);$('#in').value='';$('#in').blur()};
+const grow=()=>{const t=$('#in');t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+$('#in').addEventListener('input',grow);
+$('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#add').requestSubmit()}});
+$('#add').onsubmit=e=>{e.preventDefault();addText($('#in').value);$('#in').value='';grow();$('#in').blur()};
 $('#plan').onclick=e=>{
   if(e.target.closest('.via')){e.preventDefault();st.hi=(st.hi+1)%st.homes.length;save();render();return}
   const h=e.target.closest('[data-s]');if(h)return openStore(h.dataset.s);
@@ -400,8 +403,8 @@ if(SR){
     if(rec){rec.stop();return}
     rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=true;
     const base=$('#in').value?$('#in').value+', ':'';
-    rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript+' ';$('#in').value=base+t.trim()};
-    rec.onend=()=>{mic.classList.remove('on');rec=null;if($('#in').value.trim()){addText($('#in').value);$('#in').value=''}};
+    rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript+' ';$('#in').value=base+t.trim();grow()};
+    rec.onend=()=>{mic.classList.remove('on');rec=null;if($('#in').value.trim()){addText($('#in').value);$('#in').value='';grow()}};
     rec.onerror=()=>{};
     mic.classList.add('on');rec.start();
   };
