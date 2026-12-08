@@ -209,29 +209,17 @@ function segment(chunk){
 // ---------- plan ----------
 function plan(){
   const items=st.needs.filter(it=>!it.got).map(it=>({it,stores:storesOf(it)}));
-  items.forEach(x=>x.at=x.stores[0]||null);
-  for(let r=0;r<10;r++){
-    const c={};items.forEach(x=>x.at&&(c[x.at]=(c[x.at]||0)+1));
-    const active=s=>s==='AZ'?c[s]>0:c[s]>=MIN;
-    let moved=false;
-    ORDER.filter(s=>s!=='AZ'&&c[s]>0&&c[s]<MIN).sort((a,b)=>c[a]-c[b]).forEach(s=>{
-      items.filter(x=>x.at===s).forEach(x=>{
-        const alt=x.stores.find(o=>o!==s&&active(o));
-        if(alt){x.at=alt;x.from=s;moved=true}
-      });
-    });
-    if(!moved){
-      // merge small stores into one that becomes worth the trip
-      const small=s=>s!=='AZ'&&!active(s);
-      let bestT=null,bestG=0;
-      ORDER.filter(small).forEach(t=>{
-        const g=(c[t]||0)+items.filter(x=>x.at&&x.at!==t&&small(x.at)&&x.stores.includes(t)).length;
-        if(g>=MIN&&g>bestG){bestG=g;bestT=t}
-      });
-      if(!bestT)break;
-      items.filter(x=>x.at&&x.at!==bestT&&small(x.at)&&x.stores.includes(bestT)).forEach(x=>{x.from=x.from||x.at;x.at=bestT});
-    }
+  // try every combination of stores; keep the one that covers the most items with the fewest stops
+  const drv=ORDER.filter(s=>s!=='AZ');let best=null;
+  for(let m=0;m<1<<drv.length;m++){
+    const T=new Set(drv.filter((_,i)=>m>>i&1));T.add('AZ');
+    const c={};let cov=0,pref=0;
+    const at=items.map(x=>{const i=x.stores.findIndex(o=>T.has(o));if(i<0)return null;cov++;pref+=i;c[x.stores[i]]=(c[x.stores[i]]||0)+1;return x.stores[i]});
+    if([...T].some(t=>t!=='AZ'&&(c[t]||0)<MIN))continue;
+    const sc=[cov,-(T.size),-pref];
+    if(!best||sc[0]>best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]>best.sc[1]||(sc[1]===best.sc[1]&&sc[2]>best.sc[2]))))best={sc,at};
   }
+  items.forEach((x,i)=>{x.at=best.at[i]||x.stores[0]||null;if(x.at&&x.at!==x.stores[0])x.from=x.stores[0]});
   const by={};ORDER.forEach(s=>by[s]=[]);
   items.forEach(x=>x.at&&by[x.at].push(x));
   const out=ORDER.map(s=>{
