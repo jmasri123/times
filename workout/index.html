@@ -207,8 +207,9 @@ function variants(cat,gym){
     ids.sort((a,b)=>{const ra=(/^cf_/.test(a)===lastWasCF)?1:0,rb=(/^cf_/.test(b)===lastWasCF)?1:0;return ra-rb})}
   return ids;
 }
+const gymOK=(e,g)=>e.gyms?e.gyms.includes(g):!(g==='altis'&&/landmine/i.test(e.name)); // no landmine at Altis
 function buildExs(t){
-  const exs=clone(t.ex).map(e=>Object.assign(e,{src:t.id}));
+  const exs=clone(t.ex).filter(e=>gymOK(e,S.gym)).map(e=>Object.assign(e,{src:t.id}));
   if(t.leg){const pl=planToday();const l=(pl&&pl.leg&&T('lower').ex.find(e=>e.id===pl.leg))||pickLeg();if(l)exs.push(Object.assign(clone(l),{src:'lower',leg:true}))}
   return exs;
 }
@@ -477,6 +478,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='s
 
 load();
 S.start='';
+if(S.cur){const n=S.cur.exs.length;S.cur.exs=S.cur.exs.filter(e=>gymOK(e,S.cur.gym)||e.done.some(d=>d.some(Boolean)));if(S.cur.exs.length!==n)save()}
 if(S.cur)view='session';
 render();
 </script>
