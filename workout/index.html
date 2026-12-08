@@ -120,7 +120,7 @@ function seedTemplates(){
   {id:'cf_ymca',name:'CrossFit',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',2,135,'run'),sled('spw','Sled Push Walk',1,180,'walk'),sled('slw','Sled Pull Walk',1,180,'walk'),E('slam','Ball Slams',2,1,25,{kind:'count',rl:'lap',note:'walk & slam, back and forth'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
   {id:'cf_altis',name:'CrossFit',cat:'hiit',gyms:['altis'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',4,135,'run'),sled('spw','Sled Push Walk',2,180,'walk'),sled('slw','Sled Pull Walk',2,180,'walk'),E('ski','Ski',3,1,0,{kind:'time',secs:60,unit:''}),E('slam','Ball Slams',2,1,25,{kind:'count',rl:'lap',note:'walk & slam, back and forth'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
   {id:'upper',name:'Upper Body',cat:'strength',gyms:['ymca','altis'],ex:[E('bench','Bench Press',5,5,55),E('ohp','Overhead Press',5,5,45),E('rowu','Back Row Up',5,5,50),E('rowd','Back Row Down',5,5,50),E('bi','Biceps',5,5,35),E('tri','Triceps Push-down',5,5,80)]},
-  {id:'core',name:'Core',cat:'core',gyms:['ymca','altis'],leg:true,ex:[WARM(),E('kb1','KB Swings',5,10,40,{note:'1-hand'}),E('lmsw','Landmine Swings',5,5,25),E('lat','Lateral Pull',5,5,40)]},
+  {id:'core',name:'Core',cat:'core',gyms:['ymca','altis'],leg:true,ex:[WARM(),E('kb1','KB Swings',5,10,40,{note:'1-hand'}),E('lmsw','Landmine Swings',5,5,25),E('lat','Lateral Pull',5,5,40,{gyms:['ymca']}),E('band','Band Pull',5,5,0,{gyms:['altis'],unit:''})]},
   {id:'lower',name:'Lower Body',cat:'strength',gyms:['ymca','altis'],paused:true,ex:[E('goblet','Goblet Squats',5,5,50),E('hack','Hack Squat',5,5,70,{note:'each side'}),E('ham','Hamstrings',5,5,25,{note:'each side'}),E('lext','Leg Extension',5,5,50),E('lpress','Leg Press',5,5,50),E('bulg','Bulgarian Squats',5,5,12,{note:'each dumbbell',step:3}),E('calf','Calves',5,5,70,{note:'total'})]}
 ]}
 
@@ -145,6 +145,10 @@ function load(){
     if(!S.sessions.some(x=>x.date>='2026-12-08'))S.plan={date:'2026-12-08',wid:'core',gym:'altis',leg:'goblet'};
     S.v=2;save();
   }
+  if(S.v<3){const c=T('core');
+    if(c){const i=c.ex.findIndex(e=>e.id==='lat');if(i>=0){c.ex[i].gyms=['ymca'];
+      if(!c.ex.some(e=>e.id==='band'))c.ex.splice(i+1,0,E('band','Band Pull',c.ex[i].sets,5,0,{gyms:['altis'],unit:''}))}}
+    S.v=3;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
@@ -478,6 +482,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='s
 
 load();
 S.start='';
+if(S.cur&&S.cur.wid==='core'&&S.cur.gym==='altis'&&!S.cur.exs.some(e=>e.id==='band')){const i=S.cur.exs.findIndex(e=>e.id==='lat');
+  if(i>=0&&!S.cur.exs[i].done.some(d=>d.some(Boolean))){const b=Object.assign(clone(T('core').ex.find(e=>e.id==='band')),{src:'core',max:S.cur.exs[i].sets});b.sets=S.cur.exs[i].sets;b.done=Array.from({length:b.sets},()=>[false]);S.cur.exs.splice(i,1,b);save()}}
 if(S.cur){const n=S.cur.exs.length;S.cur.exs=S.cur.exs.filter(e=>gymOK(e,S.cur.gym)||e.done.some(d=>d.some(Boolean)));if(S.cur.exs.length!==n)save()}
 if(S.cur)view='session';
 render();
