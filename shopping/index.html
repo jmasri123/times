@@ -45,6 +45,7 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.clear{display:block;margin:18px auto 0;padding:10px 18px;border-radius:99px;border:1px solid var(--bd);color:var(--wait);font-size:15px}
 .row.on{color:var(--mut);text-decoration:line-through}
 .row.on:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--ac)}
 .us{padding:0 2px}.us .chip{background:var(--card);border:1px solid var(--bd);font-size:16px;padding:8px 12px}
@@ -299,7 +300,7 @@ function render(){
     const status=shut?`<i>closed by then</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
     const list=(o.kind==='p'?[]:o.items).concat(o.sh),gray=o.kind==='p'?o.also:[];
     return `<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.sh.length+o.also.length:o.n+o.sh.length}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from&&o.kind!=='p'&&!(x.stores.includes('SP')&&x.stores.includes('AL'))?`<sup>from ${S[x.from]}</sup>`:''}</button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}</button>`).join('')}</div></div>`;
-  }).join('');
+  }).join('')+'<button class="clear">Clear list</button>';
   if(cur)renderStore();
 }
 let cur=null;
@@ -384,6 +385,7 @@ $('#in').addEventListener('input',grow);
 $('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#add').requestSubmit()}});
 $('#add').onsubmit=e=>{e.preventDefault();addText($('#in').value);$('#in').value='';grow();$('#in').blur()};
 $('#plan').onclick=e=>{
+  if(e.target.closest('.clear')){if(confirm('Clear the whole list and start from scratch?')){st.needs=[];save();render()}return}
   if(e.target.closest('.via')){e.preventDefault();st.hi=(st.hi+1)%st.homes.length;save();render();return}
   const h=e.target.closest('[data-s]');if(h)return openStore(h.dataset.s);
   const c=e.target.closest('[data-id]');if(c){const it=st.needs.find(x=>x.id===c.dataset.id);it&&editSheet(it,false)}
