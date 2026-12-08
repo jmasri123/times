@@ -64,6 +64,16 @@ h1{font-size:24px;margin:4px 2px 10px}
 .sb small{font-size:11px;color:var(--mut)}
 .sb.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .sb.on small{color:#fff}
+.sb.lr{padding:4px 0 0;gap:3px;overflow:hidden}
+.sb.lr span{display:flex;width:100%;border-top:1px solid var(--bd)}
+.sb.lr span button{flex:1;padding:7px 0;font-size:14px;font-weight:600;color:var(--mut)}
+.sb.lr span button+button{border-left:1px solid var(--bd)}
+.sb.lr span button.on{background:var(--ac);color:#fff}
+.sb.lr:not(.on) span button.on:first-child{border-bottom-left-radius:9px}
+.sb.lr:not(.on) span button.on:last-child{border-bottom-right-radius:9px}
+.sb.lr.on span{border-color:rgba(255,255,255,.4)}
+.sb.lr.on span button{color:#fff}
+.sb.lr.on span button+button{border-color:rgba(255,255,255,.4)}
 .sb.run{border-color:var(--ac);color:var(--ac)}
 .nx{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:4px 0 2px}
 .nx button{border:1px solid var(--bd);border-radius:99px;padding:5px 10px;font-size:13px;color:var(--fg)}
@@ -277,20 +287,24 @@ function homeView(){
   if(l)h+=`<div class="mut" style="text-align:center">Last: ${esc(l.name)} (${GYMS[l.gym]||''}) · ${dayLabel(l.date)}${l.dur?' · '+l.dur+' min':''}</div>`;
   return h;
 }
-function bubbles(e,burpees){return (e.kind==='reps'?e.reps:1)+(burpees&&!e.warm?1:0)}
+const isSides=e=>e.sides!=null?e.sides:/1-hand|one hand|single/i.test(e.note||'');
+function bubbles(e,burpees){return (isSides(e)?2:e.kind==='reps'?e.reps:1)+(burpees&&!e.warm?1:0)}
 function sessionView(){
   const c=S.cur;
   let h=`<div class="sh"><div class="row"><button class="ghost" data-act="home">‹ Home</button><span id="clock"></span><div class="row"><button class="ghost" data-act="edit">${editMode?'Done':'Edit'}</button><button class="ghost" style="background:var(--ac);color:#fff;border-color:var(--ac)" data-act="finish">Finish</button></div></div>
   <div style="margin-top:6px"><b style="font-size:19px">${esc(c.name)}</b> <span class="mut">${GYMS[c.gym]}${c.burpees?' · +B = '+c.burpees+' burpees after each set':''}</span></div></div>`;
   c.exs.forEach((e,ei)=>{
+    {const n=bubbles(e,c.burpees);e.done=e.done.map(d=>d.length===n?d:Array(n).fill(d.every(Boolean)))}
     const sd=e.done.map(d=>d.every(Boolean));const all=sd.length&&sd.every(Boolean);
     h+=`<div class="card ex ${all?'alld':''}"><div class="exh"><div><b>${esc(e.name)}</b>${e.leg?' <span class="tag bad">knee test</span>':''}</div><span class="mut">${sd.filter(Boolean).length}/${e.sets}</span></div>
     <div class="mut">${e.load?e.load+' '+esc(e.unit):''}${e.note?(e.load?' · ':'')+esc(e.note):''}${e.load||e.note?' · ':''}${e.kind==='count'?e.sets+' '+(e.rl||'set')+'s':e.sets+'×'+(e.kind==='time'?e.secs+'s':e.reps)}</div>`;
     if(editMode){
-      h+=`<div class="edrow">${stepper('Sets',ei,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',ei,'secs',e.secs):e.kind==='reps'?stepper('Reps',ei,'reps',e.reps):''}${e.load||e.unit?stepper('Load '+esc(e.unit),ei,'load',e.load):''}<button class="x" data-act="rm" data-i="${ei}">Remove</button></div>`;
+      h+=`<div class="edrow">${stepper('Sets',ei,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',ei,'secs',e.secs):e.kind==='reps'?stepper('Reps',ei,'reps',e.reps):''}${e.load||e.unit?stepper('Load '+esc(e.unit),ei,'load',e.load):''}<button class="ghost" data-act="sides" data-i="${ei}">${isSides(e)?'L/R split: on':'L/R split: off'}</button><button class="x" data-act="rm" data-i="${ei}">Remove</button></div>`;
     }
     const sub=e.kind==='time'?e.secs+'s':e.kind==='count'?(e.rl||'set'):e.reps+' reps';
+    const LR=isSides(e);
     h+=`<div class="sets">${e.done.map((d,si)=>{const k=ei+'-'+si,run=e.kind==='time'&&timers[k];
+      if(LR)return `<div class="sb lr ${sd[si]?'on':''}"><b>${si+1}</b><span>${['L','R'].map((x,j)=>`<button class="${d[j]?'on':''}" data-act="side" data-i="${ei}" data-s="${si}" data-v="${j}">${x}</button>`).join('')}</span></div>`;
       return `<button class="sb ${sd[si]?'on':''} ${run?'run':''}" data-act="set" data-i="${ei}" data-s="${si}"><b>${si+1}</b><small ${run?`id="t${k}"`:''}>${run?'…':sd[si]?'✓':esc(sub)}${c.burpees&&!e.warm&&!run&&!sd[si]?' +B':''}</small></button>`}).join('')}</div>`;
     if(all&&e.load){const up=+(e.load+e.step).toFixed(1);
       h+=`<div class="nx">Next time? <button class="${e.next==='same'?'on':''}" data-act="next" data-i="${ei}" data-v="same">Same ${e.load}</button><button class="${e.next==='up'?'on':''}" data-act="next" data-i="${ei}" data-v="up">+${e.step} → ${up} ${esc(e.unit)}</button></div>`}
@@ -374,7 +388,7 @@ function saveSession(){
     const old=t.ex;
     t.ex=c.exs.filter(e=>e.src===t.id&&!e.leg).map(e=>{const o=old.find(x=>x.id===e.id);
       const n={id:e.id,name:e.name,sets:e.setsEdited||!o?e.sets:o.sets,reps:e.reps,load:o?o.load:e.load,unit:e.unit,step:e.step,kind:e.kind,note:e.note};
-      if(e.secs)n.secs=e.secs;if(e.rl)n.rl=e.rl;if(e.warm)n.warm=true;return n});
+      if(e.secs)n.secs=e.secs;if(e.rl)n.rl=e.rl;if(e.warm)n.warm=true;if(e.sides!=null)n.sides=e.sides;return n});
   }
   const leg=c.exs.find(e=>e.leg&&doneSets(e)>0);
   S.sessions.push({id:'s'+Date.now(),date:dstr(new Date(c.start)),wid:c.wid,name:c.name,cat:c.cat,gym:c.gym,dur,
@@ -420,6 +434,10 @@ document.addEventListener('click',ev=>{
     case 'rep':{const e=c.exs[i];const isB=c.burpees&&!e.warm&&+b.dataset.r===e.done[s].length-1;
       if(e.kind==='time'&&!isB&&!e.done[s][+b.dataset.r]){runTimer(i,s,+b.dataset.r);break}
       e.done[s][+b.dataset.r]=!e.done[s][+b.dataset.r];save();render();break}
+    case 'side':{const d=c.exs[i].done[s],j=+v;const on=!d[j];d[j]=on;
+      if(j===1)for(let x=2;x<d.length;x++)d[x]=on; // burpees ride with the right hand
+      save();render();break}
+    case 'sides':{const e=c.exs[i];e.sides=!isSides(e);c.edited=true;save();render();break}
     case 'set':{const e=c.exs[i],d=e.done[s],k=i+'-'+s;
       if(e.kind==='time'&&!d.every(Boolean)){if(timers[k])delete timers[k];else timers[k]={end:Date.now()+e.secs*1000,ri:0};render();break}
       d.fill(!d.every(Boolean));save();render();break}
