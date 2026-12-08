@@ -313,8 +313,8 @@ function render(){
     const step=r&&r.ok.includes(o.s)?`<u>${r.ok.indexOf(o.s)+1}</u>`:'';
     const shut=r&&r.shut.includes(o.s);
     const status=shut?`<i>closed by then</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
-    const list=(o.kind==='p'?[]:o.items).concat(o.sh),gray=o.kind==='p'?o.also:[];
-    return `<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.sh.length+o.also.length:o.n+o.sh.length}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from&&o.kind!=='p'&&!(x.stores.includes('SP')&&x.stores.includes('AL'))?`<sup>from ${S[x.from]}</sup>`:''}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}</div></div>`;
+    const list=o.kind==='p'?[]:o.kind==='t'?o.items.concat(o.sh):o.items,gray=o.kind==='p'?o.sh.concat(o.also):o.kind==='t'?[]:o.sh;
+    return `<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.kind==='p'?o.sh.length+o.also.length:o.kind==='t'?o.n+o.sh.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip" data-id="${x.it.id}">${esc(x.it.name)}${x.from&&o.kind!=='p'&&!(x.stores.includes('SP')&&x.stores.includes('AL'))?`<sup>from ${S[x.from]}</sup>`:''}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}</div></div>`;
   }).join('')+'<button class="clear">Clear list</button>';
   if(cur)renderStore();
 }
