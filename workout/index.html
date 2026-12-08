@@ -292,7 +292,7 @@ function sessionView(){
     const sub=e.kind==='time'?e.secs+'s':e.kind==='count'?(e.rl||'set'):e.reps+' reps';
     h+=`<div class="sets">${e.done.map((d,si)=>{const k=ei+'-'+si,run=e.kind==='time'&&timers[k];
       return `<button class="sb ${sd[si]?'on':''} ${run?'run':''}" data-act="set" data-i="${ei}" data-s="${si}"><b>${si+1}</b><small ${run?`id="t${k}"`:''}>${run?'…':sd[si]?'✓':esc(sub)}${c.burpees&&!e.warm&&!run&&!sd[si]?' +B':''}</small></button>`}).join('')}</div>`;
-    if(sd.some(Boolean)&&e.load){const up=+(e.load+e.step).toFixed(1);
+    if(all&&e.load){const up=+(e.load+e.step).toFixed(1);
       h+=`<div class="nx">Next time? <button class="${e.next==='same'?'on':''}" data-act="next" data-i="${ei}" data-v="same">Same ${e.load}</button><button class="${e.next==='up'?'on':''}" data-act="next" data-i="${ei}" data-v="up">+${e.step} → ${up} ${esc(e.unit)}</button></div>`}
     h+=`</div>`;
   });
