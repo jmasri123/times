@@ -75,6 +75,12 @@ h1{font-size:24px;margin:4px 2px 10px}
 .sb.on .bs{color:#fff}
 .sb.on .bs.skip{background:var(--bads);color:var(--bad);text-decoration:line-through}
 .sb.run{border-color:var(--ac);color:var(--ac)}
+.sb .bs.pend{background:var(--card);color:var(--ac);font-size:15px}
+.bbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--card);border-top:2px solid var(--ac);padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);max-width:560px;margin:0 auto}
+.bbar>div{flex:1}
+.bbar b{font-size:24px}
+.bbar .big{width:auto;padding:14px 22px}
+.bbar .ghost{padding:14px 16px;font-size:16px}
 .meta{font-size:19px;color:var(--mut);margin-top:1px}
 .meta b{color:var(--fg);font-size:22px}
 .nx{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:4px 0 2px}
@@ -306,7 +312,8 @@ function homeView(){
 const isSides=e=>e.sides!=null?e.sides:/1-hand|one hand|single/i.test(e.note||'');
 const hasB=e=>!!(S.cur&&S.cur.burpees&&!e.warm);
 const setDone=(e,d)=>(hasB(e)?d.slice(0,-1):d).every(Boolean);
-const burpeeTotal=c=>c.exs.reduce((a,e)=>a+(hasB(e)?e.done.filter(d=>setDone(e,d)&&d[d.length-1]).length*c.burpees:0),0);
+const burpeeTotal=c=>c.exs.reduce((a,e)=>a+(hasB(e)?e.done.filter(d=>setDone(e,d)&&d[d.length-1]===true).length*c.burpees:0),0);
+function pendingB(c){for(let i=0;i<c.exs.length;i++){const e=c.exs[i];if(!hasB(e))continue;for(let j=0;j<e.done.length;j++){const d=e.done[j];if(setDone(e,d)&&d[d.length-1]==null)return {i,j,e}}}return null}
 function bubbles(e,burpees){return (isSides(e)?2:e.kind==='reps'?e.reps:1)+(burpees&&!e.warm?1:0)}
 function sessionView(){
   const c=S.cur;
@@ -316,23 +323,26 @@ function sessionView(){
     {const n=bubbles(e,c.burpees);e.done=e.done.map(d=>d.length===n?d:Array(n).fill(d.every(Boolean)))}
     const sd=e.done.map(d=>setDone(e,d));const all=sd.length&&sd.every(Boolean);
     h+=`<div class="card ex ${all?'alld':''}"><div class="exh"><div><b>${esc(e.name)}</b>${e.leg?' <span class="tag bad">knee test</span>':''}</div><span class="mut">${sd.filter(Boolean).length}/${e.sets}</span></div>
-    <div class="meta">${e.load?'<b>'+e.load+' '+esc(e.unit)+'</b> · ':''}<b>${e.kind==='count'?e.sets+' '+(e.rl||'set')+'s':e.sets+'×'+(e.kind==='time'?e.secs+'s':e.reps)}</b>${e.note?' · '+esc(e.note):''}</div>`;
+    <div class="meta">${e.load?'<b>'+e.load+' '+esc(e.unit)+'</b> · ':''}<b>${e.kind==='count'?e.sets+' '+(e.rl||'set')+(e.sets>1?'s':''):e.sets+'×'+(e.kind==='time'?e.secs+'s':e.reps)}</b>${e.note?' · '+esc(e.note):''}</div>`;
     if(editMode){
       h+=`<div class="edrow">${stepper('Sets',ei,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',ei,'secs',e.secs):e.kind==='reps'?stepper('Reps',ei,'reps',e.reps):''}${e.load||e.unit?stepper('Load '+esc(e.unit),ei,'load',e.load):''}<button class="ghost" data-act="sides" data-i="${ei}">${isSides(e)?'L/R split: on':'L/R split: off'}</button><button class="x" data-act="rm" data-i="${ei}">Remove</button></div>`;
     }
     const sub=e.kind==='time'?e.secs+'s':e.kind==='count'?(e.rl||'set'):e.reps+' reps';
     const LR=isSides(e);
     h+=`<div class="sets">${e.done.map((d,si)=>{const k=ei+'-'+si,run=e.kind==='time'&&timers[k];
-      const B=hasB(e),bOn=B&&d[d.length-1];
+      const B=hasB(e);
       const top=LR?`<div class="top"><b>${si+1}</b></div><div class="lrr">${['L','R'].map((x,j)=>`<button class="${d[j]?'on':''}" data-act="side" data-i="${ei}" data-s="${si}" data-v="${j}">${x}</button>`).join('')}</div>`
         :`<button class="top" data-act="set" data-i="${ei}" data-s="${si}"><b>${si+1}</b><small ${run?`id="t${k}"`:''}>${run?'…':sd[si]?'✓':esc(sub)}</small></button>`;
-      const bs=B?`<button class="bs ${sd[si]&&!bOn?'skip':''}" data-act="bur" data-i="${ei}" data-s="${si}">${sd[si]?(bOn?c.burpees+' B ✓':'no B'):'+'+c.burpees+' B'}</button>`:'';
+      const bv=B?d[d.length-1]:undefined,pend=B&&sd[si]&&bv==null;
+      const bs=B?`<button class="bs ${sd[si]&&bv===false?'skip':''} ${pend?'pend':''}" data-act="bur" data-i="${ei}" data-s="${si}">${!sd[si]?'+'+c.burpees+' B':pend?'Do '+c.burpees+' B':bv?c.burpees+' B ✓':'no B'}</button>`:'';
       return `<div class="sb ${sd[si]?'on':''} ${run?'run':''}">${top}${bs}</div>`}).join('')}</div>`;
     if(all&&e.load){const up=+(e.load+e.step).toFixed(1);
       h+=`<div class="nx">Next time? <button class="${e.next==='same'?'on':''}" data-act="next" data-i="${ei}" data-v="same">Same ${e.load}</button><button class="${e.next==='up'?'on':''}" data-act="next" data-i="${ei}" data-v="up">+${e.step} → ${up} ${esc(e.unit)}</button></div>`}
     h+=`</div>`;
   });
   h+=`<button class="ghost" style="width:100%;padding:12px" data-act="addex">+ Add exercise</button>`;
+  const pb=pendingB(c);
+  if(pb)h+=`<div style="height:90px"></div><div class="bbar"><div><b>${c.burpees} burpees</b><div class="mut">after ${esc(pb.e.name)} · set ${pb.j+1}</div></div><button class="big" data-act="bdone">Done</button><button class="ghost" data-act="bskip">Skip</button></div>`;
   return h;
 }
 const stepper=(l,i,f,v)=>`<label>${l}<span class="st"><button data-act="st" data-i="${i}" data-f="${f}" data-d="-1">−</button><span>${v}</span><button data-act="st" data-i="${i}" data-f="${f}" data-d="1">+</button></span></label>`;
@@ -383,7 +393,7 @@ function tick(){
   for(const [k,t] of Object.entries(timers)){
     const left=Math.ceil((t.end-Date.now())/1000);const el=document.getElementById('t'+k);
     if(left<=0){delete timers[k];const [ei,si]=k.split('-').map(Number);const e=S.cur&&S.cur.exs[ei];
-      if(e&&e.done[si]){e.done[si].fill(true);save()}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(_){}if(view==='session')render()}
+      if(e&&e.done[si]){e.done[si].fill(true);if(hasB(e))e.done[si][e.done[si].length-1]=null;save()}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(_){}if(view==='session')render()}
     else if(el)el.textContent=left+'s';
   }
 }
@@ -456,13 +466,14 @@ document.addEventListener('click',ev=>{
     case 'rep':{const e=c.exs[i];const isB=c.burpees&&!e.warm&&+b.dataset.r===e.done[s].length-1;
       if(e.kind==='time'&&!isB&&!e.done[s][+b.dataset.r]){runTimer(i,s,+b.dataset.r);break}
       e.done[s][+b.dataset.r]=!e.done[s][+b.dataset.r];save();render();break}
-    case 'side':{const e=c.exs[i],d=e.done[s],j=+v;const was=setDone(e,d);d[j]=!d[j];
-      const now=setDone(e,d);if(hasB(e)&&now!==was)d[d.length-1]=now;save();render();break}
-    case 'bur':{const e=c.exs[i],d=e.done[s];if(!setDone(e,d))break;d[d.length-1]=!d[d.length-1];save();render();break}
+    case 'side':{const e=c.exs[i],d=e.done[s],j=+v;d[j]=!d[j];
+      if(hasB(e)&&!setDone(e,d))d[d.length-1]=null;save();render();break}
+    case 'bur':{const e=c.exs[i],d=e.done[s];if(!setDone(e,d))break;const k=d.length-1;d[k]=d[k]===true?false:true;save();render();break}
+    case 'bdone':case 'bskip':{const pb=pendingB(c);if(pb){const d=pb.e.done[pb.j];d[d.length-1]=a==='bdone'}save();render();break}
     case 'sides':{const e=c.exs[i];e.sides=!isSides(e);c.edited=true;save();render();break}
     case 'set':{const e=c.exs[i],d=e.done[s],k=i+'-'+s;
       if(e.kind==='time'&&!setDone(e,d)){if(timers[k])delete timers[k];else timers[k]={end:Date.now()+e.secs*1000,ri:0};render();break}
-      d.fill(!setDone(e,d));save();render();break}
+      {const on=!setDone(e,d);d.fill(on);if(hasB(e))d[d.length-1]=null}save();render();break}
     case 'setall':{const d=c.exs[i].done[s];const t=!d.every(Boolean);d.fill(t);save();render();break}
     case 'next':c.exs[i].next=v;save();render();break;
     case 'edit':editMode=!editMode;render();break;
