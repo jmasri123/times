@@ -49,6 +49,11 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.cat{display:flex;align-items:center;gap:8px;width:100%;padding:14px 4px 10px;border-bottom:1px solid var(--bd);font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.cat i{font-style:normal;font-weight:600;margin-left:auto}
+.cat:after{content:'';width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px}
+.cat.on:after{transform:rotate(45deg)}
+.cat.on{color:var(--fg)}
 .chip.y{background:#fdf0b8}@media (prefers-color-scheme:dark){.chip.y{background:#4a3f12}}
 .or{text-align:center;font:700 13px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:-2px 0 6px}
 .clear{display:block;margin:18px auto 0;padding:10px 18px;border-radius:99px;background:#d32f2f;color:#fff;font-weight:600;font-size:15px}
@@ -448,7 +453,7 @@ function renderItems(){
   $('#iv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Items</h1></div>
   <div class="pills"><button data-f="" class="${ifl?'':'on'}">All</button>${ORDER.map(s=>`<button data-f="${s}" class="${ifl===s?'on':''}">${S[s]}</button>`).join('')}</div>
   ${ifl?`<form id="iadd"><input placeholder="Add to ${S[ifl]}…" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`:''}
-  ${list.map((x,i)=>(i===0||list[i-1].c!==x.c?`<div class="sub">${x.c}</div>`:'')+`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span>${x.stores.map((s,i)=>i?S[s]:`<b>${S[s]}</b>`).join(' · ')}</span></button>`).join('')}`;
+  ${list.map((x,i)=>(i===0||list[i-1].c!==x.c?`<button class="cat${st.open&&st.open[x.c]?' on':''}" data-cat="${x.c}"><span>${x.c}</span><i>${list.filter(y=>y.c===x.c).length}</i></button>`:'')+(st.open&&st.open[x.c]?'':'<!--')+`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span>${x.stores.map((s,i)=>i?S[s]:`<b>${S[s]}</b>`).join(' · ')}</span></button>`+(st.open&&st.open[x.c]?'':'-->')).join('')}`;
   const on=$('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
   const f=$('#iadd');if(f)f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value;
     parse(v).forEach(n=>{const k=norm(n),m=match(n),cur0=(m?m.stores:[]).filter(s=>s!==ifl);const c=catOf(k,n);st.cat[k]=[ifl,...cur0];if(!st.nm[k])st.nm[k]=cap(n);if(c!=='Other'){st.cg=st.cg||{};st.cg[k]=c}});
@@ -471,6 +476,7 @@ function catSheet(x){
 $('#items').onclick=()=>{document.body.classList.add('items');renderItems();scrollTo(0,0)};
 $('#iv').onclick=e=>{
   if(e.target.closest('.back')){document.body.classList.remove('items');render();return}
+  const c=e.target.closest('[data-cat]');if(c){st.open=st.open||{};st.open[c.dataset.cat]=!st.open[c.dataset.cat];save();renderItems();return}
   const f=e.target.closest('[data-f]');if(f){ifl=f.dataset.f||null;renderItems();return}
   const r=e.target.closest('[data-k]');if(r){const x=catalog().find(c=>c.k===r.dataset.k);x&&catSheet(x)}
 };
