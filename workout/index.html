@@ -81,6 +81,13 @@ h1{font-size:24px;margin:4px 2px 10px}
 .bbar b{font-size:24px}
 .bbar .big{width:auto;padding:14px 22px}
 .bbar .ghost{padding:14px 16px;font-size:16px}
+.choice{display:block;width:100%;background:var(--card);border:2px solid var(--bd);border-radius:16px;padding:26px 0;font-size:26px;font-weight:700;margin:0 0 12px}
+.choice.on{border-color:var(--ac);color:var(--ac)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid2 .choice{margin:0}
+.lnk{color:var(--ac);font-size:13px;text-decoration:underline}
+.ctx{display:flex;gap:8px;margin:0 0 10px}
+.ctx button{flex:1;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:10px;font-size:17px;font-weight:600}
 .meta{font-size:19px;color:var(--mut);margin-top:1px}
 .meta b{color:var(--fg);font-size:22px}
 .nx{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:4px 0 2px}
@@ -268,7 +275,7 @@ function plans(){
 function toMin(s){const [h,m]=s.split(':').map(Number);return h*60+m}
 
 /* ---------- views ---------- */
-let view='home',sel=null,editMode=false,timers={};
+let view='home',step=1,sel=null,editMode=false,timers={};
 function render(){
   const a=$('#app');
   if(view==='session'&&S.cur){a.innerHTML=sessionView();tick();return}
@@ -283,20 +290,25 @@ function homeView(){
   if(k){const leg=k.legEx?T('lower').ex.find(e=>e.id===k.legEx):null;
     h+=`<div class="card knee"><b>How's your knee today?</b><div class="mut" style="margin:2px 0 8px">After ${esc(k.name)}${leg?' + <b>'+esc(leg.name)+'</b>':''} · ${dayLabel(k.date)}</div>
     <div class="chips"><button class="chip" data-act="knee" data-v="0">No pain</button><button class="chip" data-act="knee" data-v="1">A little</button><button class="chip" data-act="knee" data-v="2">Hurts</button><button class="chip" data-act="knee" data-v="-1">Skip</button></div></div>`}
-  h+=`<h1>Start a workout?</h1>
-  <div class="card"><div class="mut" style="margin-bottom:6px">Time I have</div>
-  <div class="chips">${[30,45,60,75,90,120].map(m=>`<button class="chip ${S.avail===m?'on':''}" data-act="avail" data-v="${m}">${m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'')}</button>`).join('')}</div>
-  <div class="row" style="margin-top:10px;justify-content:space-between"><div class="seg">${Object.entries(GYMS).map(([g,l])=>`<button class="${S.gym===g?'on':''}" data-act="gym" data-v="${g}">${l}</button>`).join('')}</div>
-  <label class="mut row">Starting <input type="time" id="start" value="${S.start||''}" style="width:112px"></label></div></div>`;
+  const fm=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'');
+  if(step===1){
+    return h+`<h1>Where are you?</h1>${Object.entries(GYMS).map(([g,l])=>`<button class="choice ${S.gym===g?'on':''}" data-act="gym" data-v="${g}">${l}</button>`).join('')}`;
+  }
+  if(step===2){
+    return h+`<h1>How much time do you have?</h1><div class="mut" style="margin:-4px 2px 12px">${GYMS[S.gym]} · <button class="lnk" data-act="step" data-v="1">change</button></div>
+    <div class="grid2">${[30,45,60,75,90,120].map(m=>`<button class="choice" data-act="avail" data-v="${m}">${fm(m)}</button>`).join('')}</div>
+    <label class="mut row" style="margin-top:14px;justify-content:center">Starting later? <input type="time" id="start" value="${S.start||''}" style="width:120px"></label>`;
+  }
+  h+=`<div class="ctx"><button data-act="step" data-v="1">${GYMS[S.gym]}</button><button data-act="step" data-v="2">${fm(S.avail)}${S.start?' · from '+hm(toMin(S.start)):''}</button></div>`;
   const P=plans();
   const ok=P.list.filter(x=>x.p);
   let cur=ok.find(x=>x.t.id===sel)||ok[0];
   if(cur){
     const p=cur.p,t=cur.t,end=P.start+p.est;
     const trimmed=p.exs.some(e=>e.sets<e.max)||p.dropped.length;
-    h+=`<div class="card rec"><div class="row" style="justify-content:space-between"><div><span class="tag">${CATN[t.cat]}${cur===ok[0]?(cur.o.planned?' · planned today':' · next up'):''}</span>${cur.o.same?' <span class="tag bad">same as last time</span>':''}</div><span class="mut">${GYMS[S.gym]}</span></div>
+    h+=`<div class="card rec"><div class="row" style="justify-content:space-between"><div><span class="tag">${CATN[t.cat]}${cur===ok[0]?(cur.o.planned?' · planned today':' · next up'):''}</span>${cur.o.same?' <span class="tag bad">same as last time</span>':''}</div></div>
     <h2>${esc(t.name)}</h2><div class="mut">~${Math.round(p.est)} min · done ~${hm(end)}${trimmed?' · trimmed to fit':''}${t.burpees?' · '+t.burpees+' burpees after each set':''}</div>
-    <ul class="plan">${p.exs.map(e=>`<li><span>${esc(e.name)}${e.leg?' <span class="tag bad">knee test</span>':''}</span><span>${e.sets<e.max?`<b>${e.sets}</b><s>/${e.max}</s>`:`<b>${e.sets}</b>`}${e.kind==='count'?' '+(e.rl||'set')+'s':'×'+(e.kind==='time'?e.secs+'s':e.reps)}${e.load?' · '+e.load+' '+e.unit:''}</span></li>`).join('')}
+    <ul class="plan">${p.exs.map(e=>`<li><span>${esc(e.name)}${e.leg?' <span class="tag bad">knee test</span>':''}</span><span>${e.sets<e.max?`<b>${e.sets}</b><s>/${e.max}</s>`:`<b>${e.sets}</b>`}${e.kind==='count'?' '+(e.rl||'set')+(e.sets>1?'s':''):'×'+(e.kind==='time'?e.secs+'s':e.reps)}${e.load?' · '+e.load+' '+e.unit:''}</span></li>`).join('')}
     ${p.dropped.length?`<li class="mut"><span>Skipped to fit: ${esc(p.dropped.join(', '))}</span></li>`:''}</ul>
     <button class="big" data-act="start" data-v="${t.id}">Start ${esc(t.name)}</button></div>`;
     const others=P.list.filter(x=>x!==cur);
@@ -457,8 +469,9 @@ document.addEventListener('click',ev=>{
   const c=S.cur;
   switch(a){
     case 'tab':view=v;delArm=null;render();break;
-    case 'avail':S.avail=+v;sel=null;save();render();break;
-    case 'gym':S.gym=v;sel=null;save();render();break;
+    case 'avail':S.avail=+v;sel=null;step=3;save();render();window.scrollTo(0,0);break;
+    case 'gym':S.gym=v;sel=null;step=2;save();render();break;
+    case 'step':step=+v;render();break;
     case 'sel':sel=v;render();window.scrollTo({top:0,behavior:'smooth'});break;
     case 'start':if(S.cur&&!confirm('Discard the workout in progress?'))return;startSession(v);break;
     case 'resume':view='session';render();break;
@@ -499,7 +512,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{
   const el=ev.target;
-  if(el.id==='start'){S.start=el.value;sel=null;save();render();return}
+  if(el.id==='start'){S.start=el.value;sel=null;save();return}
   if(el.id==='imp'){const f=el.files[0];if(!f)return;f.text().then(tx=>{try{const n=JSON.parse(tx);if(!n.templates||!n.sessions)throw 0;S=n;save();render();toast('Restored')}catch(e){toast('Not a workout backup')}});return}
   const t=el.dataset.t!=null?S.templates[+el.dataset.t]:null;if(!t)return;
   if(el.dataset.tf){t[el.dataset.tf]=el.dataset.tf==='name'?el.value:(+el.value||0)}
