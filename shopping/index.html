@@ -114,7 +114,7 @@ const CAT=[
  [['CB'],'chicken','chicken thighs','chicken breast','chicken wings','drumsticks','whole chicken'],
  [['CW','CB'],'milk'],
  [['CB','CW'],'greek yogurt','yogurt'],
- [['SP','AL'],'produce','vegetables','fruit','tomatoes','onions','red onions','potatoes','sweet potatoes','carrots','cucumbers','lettuce','spinach','kale','arugula','bananas','apples','oranges','clementines','lemons','limes','avocados','peppers','bell peppers','jalapenos','garlic','cilantro','parsley','mint','zucchini','broccoli','cauliflower','cabbage','celery','mushrooms','eggplant','corn','grapes','strawberries','blueberries','blackberries','mango','pineapple','pears','peaches','melon','watermelon','green beans','asparagus','herbs','scallions','green onions','beets','radishes','kiwis','plums','cherries','figs','pomegranates','papaya','grapefruit','cantaloupe','honeydew','nectarines','apricots','tangerines','mandarins','berries','persimmons','guava','passion fruit','dragon fruit','coconut','fresh fruit'],
+ [['SP','AL'],'produce','vegetables','fruit','tomatoes','onions','red onions','potatoes','sweet potatoes','carrots','cucumbers','lettuce','spinach','kale','arugula','bananas','apples','oranges','clementines','lemons','limes','avocados','peppers','bell peppers','jalapenos','garlic','cilantro','parsley','mint','zucchini','zuchini','broccoli','cauliflower','cabbage','celery','mushrooms','eggplant','corn','grapes','strawberries','blueberries','blackberries','mango','pineapple','pears','peaches','melon','watermelon','green beans','asparagus','herbs','scallions','green onions','beets','radishes','kiwis','plums','cherries','figs','pomegranates','papaya','grapefruit','cantaloupe','honeydew','nectarines','apricots','tangerines','mandarins','berries','persimmons','guava','passion fruit','dragon fruit','coconut','fresh fruit'],
  [['AL','SP'],'ginger','fresh ginger'],
  [['CW','CB'],'paper towels','paper towel'],
  [['CW','CB'],'toilet paper'],
@@ -135,6 +135,7 @@ const CAT=[
  [['CW'],'tortilla chips'],
  [['CW'],'olive oil','oil'],
  [['CW'],'avocado oil'],
+ [['CW'],'aussie bites','aussi bites'],
  [['AZ'],'spices','cumin','paprika','turmeric','cinnamon','black pepper','ras el hanout','chili powder','cayenne','oregano','saffron','coriander','cloves','nutmeg','garlic powder','onion powder','cardamom','thyme','bay leaves'],
  [['WM'],'mackerel'],
  [['WM'],'protein pasta','pasta'],
@@ -171,6 +172,7 @@ const PRESET=[{s:'CW',lat:28.4959,lng:-81.4238,r:500},{s:'CB',lat:28.404,lng:-81
 const KEY='shop.v1';
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 st=Object.assign({needs:[],cat:{},places:[],nm:{}},st||{});st.nm=st.nm||{};
+if(!st.fix1){delete st.cat.red;delete st.nm.red;st.needs=st.needs.filter(x=>norm(x.name)!=='red');for(const k of ['zuchini','aussi bite']){delete st.cat[k];delete st.nm[k];if(st.cg)delete st.cg[k]}st.fix1=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const $=s=>document.querySelector(s);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -407,14 +409,14 @@ let ifl=null; // store filter
 // ---------- categories (Items page) ----------
 const CATS=['Fruits','Vegetables','Meat & Fish','Dairy & Eggs','Bread','Frozen','Pantry','Snacks & Nuts','Spices','Household','Other'];
 const FRUITS=['bananas','apples','oranges','clementines','lemons','limes','avocados','grapes','strawberries','blueberries','blackberries','raspberries','mango','pineapple','pears','peaches','melon','watermelon','kiwis','plums','cherries','figs','pomegranates','papaya','grapefruit','cantaloupe','honeydew','nectarines','apricots','tangerines','mandarins','persimmons','guava','passion fruit','dragon fruit','coconut'];
-const GENERIC=['produce','vegetables','fruit','fresh fruit','berries','herbs'];
+const GENERIC=['produce','vegetables','fruit','fresh fruit','berries','herbs','zuchini'];
 const CG0={};
 [['Meat & Fish','meat chicken salmon sardines mackerel|albacore tuna'],
  ['Dairy & Eggs','milk eggs butter|greek yogurt|sliced cheese'],
  ['Vegetables','ginger shalgam'],
  ['Bread','flatbread tortillas|sourdough bread|burger buns|taco shells'],
  ['Pantry','kimchi pickles sauerkraut ketchup mustard coffee rice|black beans|canned beans|tomato sauce|olive oil|avocado oil|protein pasta|balsamic vinegar|white vinegar|soy sauce'],
- ['Snacks & Nuts','chocolate walnuts pistachios almonds|pita chips|tortilla chips|chocolate chips|cocoa powder'],
+ ['Snacks & Nuts','chocolate walnuts pistachios almonds|aussie bites|aussi bites|pita chips|tortilla chips|chocolate chips|cocoa powder'],
  ['Spices','spices'],
  ['Household','bleach|trash bags|laundry stuff|paper towels|toilet paper']
 ].forEach(([c,list])=>list.split('|').forEach((grp,i)=>(i===0?grp.split(' '):[grp]).forEach(n=>CG0[norm(n)]=c)));
@@ -423,6 +425,7 @@ function catOf(k,name){
   if(CG0[k])return CG0[k];
   if(/^frozen /.test(k))return 'Frozen';
   if(FRUITS.map(norm).includes(k))return 'Fruits';
+  if(IDX.some(([n,,main])=>n===k&&main==='produce'))return 'Vegetables';
   const m=match(name||k);
   if(m&&m.k==='produce')return 'Vegetables';
   if(m&&CG0[m.k])return CG0[m.k];
