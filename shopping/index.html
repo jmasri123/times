@@ -386,32 +386,63 @@ $('#here').onclick=hereSheet;
 
 // ---------- items page ----------
 let ifl=null; // store filter
+// ---------- categories (Items page) ----------
+const CATS=['Fruits','Vegetables','Meat & Fish','Dairy & Eggs','Bread','Frozen','Pantry','Snacks & Nuts','Spices','Household','Other'];
+const FRUITS=['bananas','apples','oranges','clementines','lemons','limes','avocados','grapes','strawberries','blueberries','blackberries','raspberries','mango','pineapple','pears','peaches','melon','watermelon','kiwis','plums','cherries','figs','pomegranates','papaya','grapefruit','cantaloupe','honeydew','nectarines','apricots','tangerines','mandarins','persimmons','guava','passion fruit','dragon fruit','coconut'];
+const GENERIC=['produce','vegetables','fruit','fresh fruit','berries','herbs'];
+const CG0={};
+[['Meat & Fish','meat chicken salmon sardines mackerel|albacore tuna'],
+ ['Dairy & Eggs','milk eggs butter|greek yogurt|sliced cheese'],
+ ['Vegetables','ginger shalgam'],
+ ['Bread','flatbread tortillas|sourdough bread|burger buns|taco shells'],
+ ['Pantry','kimchi pickles sauerkraut ketchup mustard coffee rice|black beans|canned beans|tomato sauce|olive oil|avocado oil|protein pasta|balsamic vinegar|white vinegar|soy sauce'],
+ ['Snacks & Nuts','chocolate walnuts pistachios almonds|pita chips|tortilla chips|chocolate chips|cocoa powder'],
+ ['Spices','spices'],
+ ['Household','bleach|trash bags|laundry stuff|paper towels|toilet paper']
+].forEach(([c,list])=>list.split('|').forEach((grp,i)=>(i===0?grp.split(' '):[grp]).forEach(n=>CG0[norm(n)]=c)));
+function catOf(k,name){
+  if(st.cg&&st.cg[k])return st.cg[k];
+  if(CG0[k])return CG0[k];
+  if(/^frozen /.test(k))return 'Frozen';
+  if(FRUITS.map(norm).includes(k))return 'Fruits';
+  const m=match(name||k);
+  if(m&&m.k==='produce')return 'Vegetables';
+  if(m&&CG0[m.k])return CG0[m.k];
+  if(m&&m.k==='spice')return 'Spices';
+  return 'Other';
+}
 function catalog(){
   const m={};
-  CAT.forEach(([stores,...names])=>{const k=norm(names[0]);m[k]={k,n:cap(names[0]),stores}});
-  Object.entries(st.cat).forEach(([k,v])=>{if(m[k])m[k].stores=v;else m[k]={k,n:st.nm[k]||cap(k),stores:v}});
-  return Object.values(m).filter(x=>x.stores.length).sort((a,b)=>a.n.localeCompare(b.n));
+  CAT.forEach(([stores,...names])=>{
+    const k=norm(names[0]);
+    if(k==='produce'){const ps=st.cat.produce&&st.cat.produce.length?st.cat.produce:stores;
+      names.forEach(n=>{const a=norm(n);if(!GENERIC.map(norm).includes(a))m[a]={k:a,n:cap(n),stores:ps}});return}
+    m[k]={k,n:cap(names[0]),stores};
+  });
+  Object.entries(st.cat).forEach(([k,v])=>{if(k==='produce')return;if(m[k])m[k].stores=v;else m[k]={k,n:st.nm[k]||cap(k),stores:v}});
+  return Object.values(m).filter(x=>x.stores.length).map(x=>(x.c=catOf(x.k,x.n),x)).sort((a,b)=>CATS.indexOf(a.c)-CATS.indexOf(b.c)||a.n.localeCompare(b.n));
 }
 function renderItems(){
   const list=catalog().filter(x=>!ifl||x.stores.includes(ifl));
   $('#iv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Items</h1></div>
   <div class="pills"><button data-f="" class="${ifl?'':'on'}">All</button>${ORDER.map(s=>`<button data-f="${s}" class="${ifl===s?'on':''}">${S[s]}</button>`).join('')}</div>
   ${ifl?`<form id="iadd"><input placeholder="Add to ${S[ifl]}…" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`:''}
-  ${list.map(x=>`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span>${x.stores.map((s,i)=>i?S[s]:`<b>${S[s]}</b>`).join(' · ')}</span></button>`).join('')}`;
+  ${list.map((x,i)=>(i===0||list[i-1].c!==x.c?`<div class="sub">${x.c}</div>`:'')+`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span>${x.stores.map((s,i)=>i?S[s]:`<b>${S[s]}</b>`).join(' · ')}</span></button>`).join('')}`;
   const on=$('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
   const f=$('#iadd');if(f)f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value;
-    parse(v).forEach(n=>{const m=match(n),k=m&&norm(n)!==m.k&&!IDX.some(([a])=>a===norm(n))?norm(n):(m?m.k:norm(n));const cur0=(m&&m.k===k?m.stores:[]).filter(s=>s!==ifl);st.cat[k]=[ifl,...cur0];if(!st.nm[k])st.nm[k]=cap(n)});
+    parse(v).forEach(n=>{const k=norm(n),m=match(n),cur0=(m?m.stores:[]).filter(s=>s!==ifl);const c=catOf(k,n);st.cat[k]=[ifl,...cur0];if(!st.nm[k])st.nm[k]=cap(n);if(c!=='Other'){st.cg=st.cg||{};st.cg[k]=c}});
     save();renderItems();setTimeout(()=>{const i=$('#iadd input');i&&i.focus()},50)};
 }
 function catSheet(x){
-  let sel=[...x.stores];const box=$('#sheet>div');
-  const draw=()=>{box.innerHTML=`<h2>${esc(x.n)}</h2><p>Tap stores in order of preference.</p><div class="stores">${ORDER.map(s=>{const i=sel.indexOf(s);return `<button data-t="${s}" class="${i>=0?'on':''}">${S[s]}${i>=0?`<em>${i+1}</em>`:''}</button>`}).join('')}</div><div class="acts"><button class="del">Delete item</button><button class="ok">Save</button></div>`};
+  let sel=[...x.stores],cg=null;const box=$('#sheet>div');
+  const draw=()=>{box.innerHTML=`<h2>${esc(x.n)}</h2><div class="pills" style="margin-top:6px">${CATS.map(c=>`<button data-c="${c}" class="${(cg||x.c)===c?'on':''}">${c}</button>`).join('')}</div><p>Tap stores in order of preference.</p><div class="stores">${ORDER.map(s=>{const i=sel.indexOf(s);return `<button data-t="${s}" class="${i>=0?'on':''}">${S[s]}${i>=0?`<em>${i+1}</em>`:''}</button>`}).join('')}</div><div class="acts"><button class="del">Delete item</button><button class="ok">Save</button></div>`};
   draw();$('#sheet').classList.add('on');
   const close=()=>{$('#sheet').classList.remove('on');renderItems()};
   box.onclick=e=>{
     const t=e.target.closest('[data-t]');
+    const cc=e.target.closest('[data-c]');if(cc){cg=cc.dataset.c;draw();return}
     if(t){const s=t.dataset.t,i=sel.indexOf(s);i>=0?sel.splice(i,1):sel.push(s);draw();return}
-    if(e.target.closest('.ok')){if(sel.length){st.cat[x.k]=sel;save()}close()}
+    if(e.target.closest('.ok')){if(sel.length){st.cat[x.k]=sel;if(!st.nm[x.k])st.nm[x.k]=x.n}if(cg){st.cg=st.cg||{};st.cg[x.k]=cg}save();close()}
     if(e.target.closest('.del')){st.cat[x.k]=[];save();close()}
   };
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
