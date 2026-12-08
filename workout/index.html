@@ -100,11 +100,11 @@ function seedTemplates(){
   const sled=(id,n,s,l,rl)=>E(id,n,s,1,l,{step:10,kind:'count',rl});
   return [
   {id:'power',name:'Power',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),E('cp','Clean & Press',3,10,40),E('lmsq','Landmine Squats',5,5,45),E('lmsw','Landmine Swings',5,5,15),E('box','Box Jumps',5,5,60,{unit:'cm',note:'min 60 · max 86 cm'})]},
-  {id:'cf_ymca',name:'CrossFit',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',2,135,'run'),sled('spw','Sled Push Walk',1,180,'walk'),sled('slw','Sled Pull Walk',1,180,'walk'),E('slam','Ball Slams',5,5,20),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
-  {id:'cf_altis',name:'CrossFit',cat:'hiit',gyms:['altis'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',4,135,'run'),sled('spw','Sled Push Walk',2,180,'walk'),sled('slw','Sled Pull Walk',2,180,'walk'),E('ski','Ski',3,1,0,{kind:'time',secs:60,unit:''}),E('slam','Ball Slams',5,5,20),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
+  {id:'cf_ymca',name:'CrossFit',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',2,135,'run'),sled('spw','Sled Push Walk',1,180,'walk'),sled('slw','Sled Pull Walk',1,180,'walk'),E('slam','Ball Slams',2,1,25,{kind:'count',rl:'lap',note:'walk & slam, back and forth'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
+  {id:'cf_altis',name:'CrossFit',cat:'hiit',gyms:['altis'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',4,135,'run'),sled('spw','Sled Push Walk',2,180,'walk'),sled('slw','Sled Pull Walk',2,180,'walk'),E('ski','Ski',3,1,0,{kind:'time',secs:60,unit:''}),E('slam','Ball Slams',2,1,25,{kind:'count',rl:'lap',note:'walk & slam, back and forth'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
   {id:'upper',name:'Upper Body',cat:'strength',gyms:['ymca','altis'],ex:[E('bench','Bench Press',5,5,55),E('ohp','Overhead Press',5,5,45),E('rowu','Back Row Up',5,5,50),E('rowd','Back Row Down',5,5,50),E('bi','Biceps',5,5,35),E('tri','Triceps Push-down',5,5,80)]},
   {id:'core',name:'Core',cat:'core',gyms:['ymca','altis'],leg:true,ex:[WARM(),E('kb1','KB Swings',5,10,40,{note:'1-hand'}),E('lmsw','Landmine Swings',5,5,25),E('lat','Lateral Pull',5,5,40)]},
-  {id:'lower',name:'Lower Body',cat:'strength',gyms:['ymca','altis'],paused:true,ex:[E('hack','Hack Squat',5,5,70,{note:'each side'}),E('ham','Hamstrings',5,5,25,{note:'each side'}),E('lext','Leg Extension',5,5,50),E('lpress','Leg Press',5,5,50),E('bulg','Bulgarian Squats',5,5,12,{note:'each dumbbell',step:3}),E('calf','Calves',5,5,70,{note:'total'})]}
+  {id:'lower',name:'Lower Body',cat:'strength',gyms:['ymca','altis'],paused:true,ex:[E('goblet','Goblet Squats',5,5,50),E('hack','Hack Squat',5,5,70,{note:'each side'}),E('ham','Hamstrings',5,5,25,{note:'each side'}),E('lext','Leg Extension',5,5,50),E('lpress','Leg Press',5,5,50),E('bulg','Bulgarian Squats',5,5,12,{note:'each dumbbell',step:3}),E('calf','Calves',5,5,70,{note:'total'})]}
 ]}
 
 /* ---------- state ---------- */
@@ -121,7 +121,17 @@ function load(){
     S.learn.upper=80/estRaw(T('upper'),T('upper').ex);
     save();
   }
+  if((S.v||1)<2){ // Dec 7 update: ball slams = 2 laps at 25 lb; Goblet Squats added; Core at Altis planned for Dec 8
+    for(const id of ['cf_ymca','cf_altis']){const t=T(id),e=t&&t.ex.find(x=>x.id==='slam');
+      if(e)Object.assign(e,{sets:2,reps:1,load:25,kind:'count',rl:'lap',step:5,note:'walk & slam, back and forth'})}
+    const L=T('lower');if(L&&!L.ex.some(e=>e.id==='goblet'))L.ex.unshift(E('goblet','Goblet Squats',5,5,50));
+    if(!S.sessions.some(x=>x.date>='2026-12-08'))S.plan={date:'2026-12-08',wid:'core',gym:'altis',leg:'goblet'};
+    S.v=2;save();
+  }
+  if(S.plan&&S.plan.date<today()){delete S.plan;save()}
+  if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
+const planToday=()=>S.plan&&S.plan.date===today()&&!S.sessions.some(x=>x.date===today()&&x.cat!=='walk')?S.plan:null;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const T=id=>S.templates.find(t=>t.id===id);
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -182,7 +192,7 @@ function variants(cat,gym){
 }
 function buildExs(t){
   const exs=clone(t.ex).map(e=>Object.assign(e,{src:t.id}));
-  if(t.leg){const l=pickLeg();if(l)exs.push(Object.assign(clone(l),{src:'lower',leg:true}))}
+  if(t.leg){const pl=planToday();const l=(pl&&pl.leg&&T('lower').ex.find(e=>e.id===pl.leg))||pickLeg();if(l)exs.push(Object.assign(clone(l),{src:'lower',leg:true}))}
   return exs;
 }
 function fit(t,avail){
@@ -202,6 +212,7 @@ function plans(){
   const last=lastOf(()=>true),n=nextCat();
   const order=[];const seen=new Set();
   const add=(cat,same)=>{for(const id of variants(cat,gym))if(!seen.has(id)){seen.add(id);order.push({id,same})}};
+  const pl=planToday();if(pl&&T(pl.wid)&&T(pl.wid).gyms.includes(gym)){seen.add(pl.wid);order.push({id:pl.wid,same:false,planned:true})}
   add(n,false);
   for(const c of ['hiit','strength','core'])if(c!==n&&(!last||c!==last.cat))add(c,false);
   if(last)add(last.cat,true);
@@ -242,9 +253,9 @@ function homeView(){
   if(cur){
     const p=cur.p,t=cur.t,end=P.start+p.est;
     const trimmed=p.exs.some(e=>e.sets<e.max)||p.dropped.length;
-    h+=`<div class="card rec"><div class="row" style="justify-content:space-between"><div><span class="tag">${CATN[t.cat]}${cur===ok[0]?' · next up':''}</span>${cur.o.same?' <span class="tag bad">same as last time</span>':''}</div><span class="mut">${GYMS[S.gym]}</span></div>
+    h+=`<div class="card rec"><div class="row" style="justify-content:space-between"><div><span class="tag">${CATN[t.cat]}${cur===ok[0]?(cur.o.planned?' · planned today':' · next up'):''}</span>${cur.o.same?' <span class="tag bad">same as last time</span>':''}</div><span class="mut">${GYMS[S.gym]}</span></div>
     <h2>${esc(t.name)}</h2><div class="mut">~${Math.round(p.est)} min · done ~${hm(end)}${trimmed?' · trimmed to fit':''}${t.burpees?' · '+t.burpees+' burpees after each set':''}</div>
-    <ul class="plan">${p.exs.map(e=>`<li><span>${esc(e.name)}${e.leg?' <span class="tag bad">knee test</span>':''}</span><span>${e.sets<e.max?`<b>${e.sets}</b><s>/${e.max}</s>`:`<b>${e.sets}</b>`}×${e.kind==='time'?e.secs+'s':e.reps}${e.load?' · '+e.load+' '+e.unit:''}</span></li>`).join('')}
+    <ul class="plan">${p.exs.map(e=>`<li><span>${esc(e.name)}${e.leg?' <span class="tag bad">knee test</span>':''}</span><span>${e.sets<e.max?`<b>${e.sets}</b><s>/${e.max}</s>`:`<b>${e.sets}</b>`}${e.kind==='count'?' '+(e.rl||'set')+'s':'×'+(e.kind==='time'?e.secs+'s':e.reps)}${e.load?' · '+e.load+' '+e.unit:''}</span></li>`).join('')}
     ${p.dropped.length?`<li class="mut"><span>Skipped to fit: ${esc(p.dropped.join(', '))}</span></li>`:''}</ul>
     <button class="big" data-act="start" data-v="${t.id}">Start ${esc(t.name)}</button></div>`;
     const others=P.list.filter(x=>x!==cur);
@@ -267,7 +278,7 @@ function sessionView(){
   c.exs.forEach((e,ei)=>{
     const sd=e.done.map(d=>d.every(Boolean));const all=sd.length&&sd.every(Boolean);
     h+=`<div class="card ex ${all?'alld':''}"><div class="exh"><div><b>${esc(e.name)}</b>${e.leg?' <span class="tag bad">knee test</span>':''}</div><span class="mut">${sd.filter(Boolean).length}/${e.sets}</span></div>
-    <div class="mut">${e.load?e.load+' '+esc(e.unit):''}${e.note?(e.load?' · ':'')+esc(e.note):''}${e.load||e.note?' · ':''}${e.sets}×${e.kind==='time'?e.secs+'s':e.reps}</div>`;
+    <div class="mut">${e.load?e.load+' '+esc(e.unit):''}${e.note?(e.load?' · ':'')+esc(e.note):''}${e.load||e.note?' · ':''}${e.kind==='count'?e.sets+' '+(e.rl||'set')+'s':e.sets+'×'+(e.kind==='time'?e.secs+'s':e.reps)}</div>`;
     if(editMode){
       h+=`<div class="edrow">${stepper('Sets',ei,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',ei,'secs',e.secs):e.kind==='reps'?stepper('Reps',ei,'reps',e.reps):''}${e.load||e.unit?stepper('Load '+esc(e.unit),ei,'load',e.load):''}<button class="x" data-act="rm" data-i="${ei}">Remove</button></div>`;
     }
