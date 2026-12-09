@@ -239,12 +239,12 @@ function plan(){
   for(let m=0;m<1<<drv.length;m++){
     const T=new Set(drv.filter((_,i)=>m>>i&1));T.add('AZ');
     const c={};let cov=0,pref=0;
-    const at=items.map(x=>{const i=x.stores.findIndex(o=>T.has(o));if(i<0)return null;cov++;pref+=i;c[x.stores[i]]=(c[x.stores[i]]||0)+1;return x.stores[i]});
+    const at=items.map(x=>{const i=x.stores.findIndex(o=>T.has(o));if(i<0)return null;cov++;const sib={CW:'CB',CB:'CW'}[x.stores[i]],j=sib?x.stores.indexOf(sib):-1;pref+=j>=0?Math.min(i,j):i;c[x.stores[i]]=(c[x.stores[i]]||0)+1;return x.stores[i]});
     if([...T].some(t=>t!=='AZ'&&(c[t]||0)<MIN))continue;
     const sc=[cov,-(T.size),-pref];
     if(!best||sc[0]>best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]>best.sc[1]||(sc[1]===best.sc[1]&&sc[2]>best.sc[2]))))best={sc,at};
   }
-  items.forEach((x,i)=>{x.at=best.at[i]||x.stores[0]||null;if(x.at&&x.at!==x.stores[0])x.from=x.stores[0]});
+  items.forEach((x,i)=>{x.at=best.at[i]||x.stores[0]||null;if(x.at&&x.at!==x.stores[0]&&!(['CW','CB'].includes(x.at)&&['CW','CB'].includes(x.stores[0])))x.from=x.stores[0]});
   const by={};ORDER.forEach(s=>by[s]=[]);
   items.forEach(x=>x.at&&by[x.at].push(x));
   const out=ORDER.map(s=>{
@@ -454,7 +454,7 @@ function renderItems(){
   $('#iv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Items</h1></div>
   <div class="pills"><button data-f="" class="${ifl?'':'on'}">All</button>${ORDER.map(s=>`<button data-f="${s}" class="${ifl===s?'on':''}">${S[s]}</button>`).join('')}</div>
   ${ifl?`<form id="iadd"><input placeholder="Add to ${S[ifl]}…" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`:''}
-  ${list.map((x,i)=>(i===0||list[i-1].c!==x.c?`<button class="cat${st.open&&st.open[x.c]?' on':''}" data-cat="${x.c}"><span>${x.c}</span><i>${list.filter(y=>y.c===x.c).length}</i></button>`:'')+(st.open&&st.open[x.c]?'':'<!--')+`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span>${x.stores.map((s,i)=>i?S[s]:`<b>${S[s]}</b>`).join(' · ')}</span></button>`+(st.open&&st.open[x.c]?'':'-->')).join('')}`;
+  ${list.map((x,i)=>(i===0||list[i-1].c!==x.c?`<button class="cat${st.open&&st.open[x.c]?' on':''}" data-cat="${x.c}"><span>${x.c}</span><i>${list.filter(y=>y.c===x.c).length}</i></button>`:'')+(st.open&&st.open[x.c]?'':'<!--')+`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span>${x.stores.map((s,i)=>!i||(i===1&&['CW','CB'].includes(s)&&['CW','CB'].includes(x.stores[0]))?`<b>${S[s]}</b>`:S[s]).join(' · ')}</span></button>`+(st.open&&st.open[x.c]?'':'-->')).join('')}`;
   const on=$('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
   const f=$('#iadd');if(f)f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value;
     parse(v).forEach(n=>{const k=norm(n),m=match(n),cur0=(m?m.stores:[]).filter(s=>s!==ifl);const c=catOf(k,n);st.cat[k]=[ifl,...cur0];if(!st.nm[k])st.nm[k]=cap(n);if(c!=='Other'){st.cg=st.cg||{};st.cg[k]=c}});
