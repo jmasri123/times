@@ -543,6 +543,7 @@ function autoStore(){
   },()=>{},{maximumAge:60000,timeout:8000});
 }
 document.addEventListener('visibilitychange',autoStore);
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 clearGot();render();autoStore();
 </script>
 </body></html>
