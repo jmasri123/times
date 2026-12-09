@@ -192,7 +192,7 @@ const CAT=[
 const PRESET=[{s:'CW',lat:28.4959,lng:-81.4238,r:500},{s:'CB',lat:28.404,lng:-81.406,r:500}];
 const KEY='shop.v1';
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-st=Object.assign({needs:[],cat:{},places:[],nm:{}},st||{});st.nm=st.nm||{};
+st=Object.assign({needs:[],cat:{},places:[],nm:{}},st||{});st.nm=st.nm||{};st.al=st.al||{};
 if(!st.fix1){delete st.cat.red;delete st.nm.red;st.needs=st.needs.filter(x=>String(x.name).toLowerCase().trim()!=='red');for(const k of ['zuchini','aussi bite']){delete st.cat[k];delete st.nm[k];if(st.cg)delete st.cg[k]}st.fix1=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const $=s=>document.querySelector(s);
@@ -204,7 +204,7 @@ const sing=w=>w.length>3&&/ies$/.test(w)?w.slice(0,-3)+'y':w.length>4&&/(oes|che
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean).map(sing).join(' ');
 const IDX=[];CAT.forEach(([stores,...names])=>names.forEach(n=>IDX.push([norm(n),stores,norm(names[0])])));
 function match(name){ // -> {k: entry key, stores}
-  const k=norm(name);
+  let k=norm(name);for(let i=0;i<5&&st.al[k];i++)k=st.al[k];
   if(st.cat[k])return st.cat[k].length?{k,stores:st.cat[k]}:null;
   if(/\bpowder\b/.test(k)&&!IDX.some(([n])=>n===k))return {k:'spice',stores:['AZ']};
   let best=null,score=0;
@@ -389,8 +389,10 @@ let queue=[];
 function addText(t){
   const names=parse(t);if(!names.length)return;
   for(const n of names){
-    if(st.needs.some(x=>norm(x.name)===norm(n)))continue;
-    const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now()};
+    const key=q=>{const m=match(q);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(q)};
+    if(st.needs.some(x=>!x.got&&key(x.name)===key(n)))continue;
+    let k0=norm(n);for(let i=0;i<5&&st.al[k0];i++)k0=st.al[k0];
+    const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:k0!==norm(n)&&st.nm[k0]?st.nm[k0]:cap(n),t:Date.now()};
     st.needs.push(it);
     if(!lookup(n))queue.push(it);
   }
@@ -485,7 +487,7 @@ function catalog(){
     m[k]={k,n:cap(names[0]),stores};
   });
   Object.entries(st.cat).forEach(([k,v])=>{if(k==='produce')return;if(m[k])m[k].stores=v;else m[k]={k,n:st.nm[k]||cap(k),stores:v}});
-  return Object.values(m).filter(x=>x.stores.length).map(x=>(x.c=catOf(x.k,x.n),x)).sort((a,b)=>CATS.indexOf(a.c)-CATS.indexOf(b.c)||a.n.localeCompare(b.n));
+  return Object.values(m).filter(x=>x.stores.length&&!st.al[x.k]).map(x=>(x.n=st.nm[x.k]||x.n,x.c=catOf(x.k,x.n),x)).sort((a,b)=>CATS.indexOf(a.c)-CATS.indexOf(b.c)||a.n.localeCompare(b.n));
 }
 function renderItems(){
   const list=catalog().filter(x=>!ifl||x.stores.includes(ifl));
@@ -501,13 +503,21 @@ function renderItems(){
 }
 function catSheet(x){
   let cg=null;const ch=storeChooser(x.stores);const box=$('#sheet>div');
-  const draw=()=>{box.innerHTML=`<h2>${esc(x.n)}</h2><div class="pills wrap" style="margin-top:6px">${CATS.map(c=>`<button data-c="${c}" class="${(cg||x.c)===c?'on':''}">${c}</button>`).join('')}</div>${ch.html()}<div class="acts"><button class="del">Delete item</button><button class="ok">Save</button></div>`};
+  let nm0=x.n;
+  const draw=()=>{box.innerHTML=`<input class="pname" value="${esc(nm0)}" aria-label="Product name" style="width:100%;font:700 20px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 12px;outline:none"><div class="pills wrap" style="margin-top:6px">${CATS.map(c=>`<button data-c="${c}" class="${(cg||x.c)===c?'on':''}">${c}</button>`).join('')}</div>${ch.html()}<div class="acts"><button class="del">Delete item</button><button class="ok">Save</button></div>`;box.querySelector('.pname').oninput=e=>nm0=e.target.value};
   draw();$('#sheet').classList.add('on');
   const close=()=>{$('#sheet').classList.remove('on');renderItems()};
   box.onclick=e=>{
+    if(e.target.closest('.pname'))return;
     const cc=e.target.closest('[data-c]');if(cc){cg=cc.dataset.c;draw();return}
     if(ch.click(e)){draw();return}
-    if(e.target.closest('.ok')){const sel=ch.value();if(sel.length){st.cat[x.k]=sel;if(!st.nm[x.k])st.nm[x.k]=x.n}if(cg){st.cg=st.cg||{};st.cg[x.k]=cg}save();close()}
+    if(e.target.closest('.ok')){const sel=ch.value();const nn=nm0.trim()||x.n,k2=norm(nn);
+      if(k2!==x.k){ // renamed
+        st.cat[k2]=sel.length?sel:x.stores;st.nm[k2]=cap(nn);st.cg=st.cg||{};st.cg[k2]=cg||x.c;
+        delete st.al[k2];Object.keys(st.al).forEach(a=>{if(st.al[a]===x.k)st.al[a]=k2});st.al[x.k]=k2;
+        st.needs.forEach(n=>{const m=match(n.name);if(norm(n.name)===x.k||(m&&m.k===k2&&norm(n.name)===x.k))n.name=cap(nn)});
+      }else{if(sel.length)st.cat[x.k]=sel;st.nm[x.k]=cap(nn);if(cg){st.cg=st.cg||{};st.cg[x.k]=cg}}
+      save();close()}
     if(e.target.closest('.del')){st.cat[x.k]=[];save();close()}
   };
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
