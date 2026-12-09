@@ -177,7 +177,7 @@ const PRESET=[{s:'CW',lat:28.4959,lng:-81.4238,r:500},{s:'CB',lat:28.404,lng:-81
 const KEY='shop.v1';
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 st=Object.assign({needs:[],cat:{},places:[],nm:{}},st||{});st.nm=st.nm||{};
-if(!st.fix1){delete st.cat.red;delete st.nm.red;st.needs=st.needs.filter(x=>norm(x.name)!=='red');for(const k of ['zuchini','aussi bite']){delete st.cat[k];delete st.nm[k];if(st.cg)delete st.cg[k]}st.fix1=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
+if(!st.fix1){delete st.cat.red;delete st.nm.red;st.needs=st.needs.filter(x=>String(x.name).toLowerCase().trim()!=='red');for(const k of ['zuchini','aussi bite']){delete st.cat[k];delete st.nm[k];if(st.cg)delete st.cg[k]}st.fix1=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const $=s=>document.querySelector(s);
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
