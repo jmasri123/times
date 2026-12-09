@@ -89,6 +89,10 @@ h1{font-size:24px;margin:4px 2px 10px}
 .ctx{display:flex;gap:8px;margin:0 0 10px}
 .ctx button{flex:1;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:10px;font-size:17px;font-weight:600}
 .bur{margin-left:auto;display:flex;gap:6px}
+.bplus.go{background:var(--bad)}
+#ytwrap{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);width:128px;height:72px;border-radius:10px;overflow:hidden;z-index:6;opacity:0;pointer-events:none}
+#ytwrap.on{opacity:1}
+#ytwrap iframe{width:100%;height:100%;border:0}
 .bplus{background:var(--ac);color:#fff;font-weight:700;border-radius:99px;padding:8px 14px;font-size:16px}
 .bcount{border:1px solid var(--bd);border-radius:99px;padding:8px 12px;font-size:16px;font-weight:700}
 .meta{font-size:19px;color:var(--mut);margin-top:1px}
@@ -107,7 +111,7 @@ h1{font-size:24px;margin:4px 2px 10px}
 #dlg[hidden]{display:none}
 #dlg .card{width:100%;max-width:560px;margin:0;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 #dlg h3{margin:0 0 10px}
-#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;z-index:10}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 110px);transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;z-index:10}
 #toast[hidden]{display:none}
 .hist{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--bd);font-size:14px}
 .hist:first-child{border-top:0}
@@ -118,7 +122,7 @@ td:last-child{text-align:right}
 .tpl .er{display:grid;grid-template-columns:1fr 46px 46px 58px 26px;gap:4px;align-items:center;margin:4px 0}
 .tpl .er input{padding:5px;font-size:14px;text-align:center}
 .tpl .er input:first-child{text-align:left}
-</style></head><body><main id="app"></main><div id="dlg" hidden></div><div id="toast" hidden></div>
+</style></head><body><main id="app"></main><div id="ytwrap"><div id="yt"></div></div><div id="dlg" hidden></div><div id="toast" hidden></div>
 <script>
 'use strict';
 const KEY='workout.v1';
@@ -348,7 +352,7 @@ function sessionView(){
   const c=S.cur;
   let h=`<div class="sh"><div class="row"><button class="ghost" data-act="home">‹ Home</button><span id="clock"></span><div class="row"><button class="ghost" data-act="edit">${editMode?'Done':'Edit'}</button><button class="ghost" style="background:var(--ac);color:#fff;border-color:var(--ac)" data-act="finish">Finish</button></div></div>
   <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:19px">${esc(c.name)}</b> <span class="mut">${GYMS[c.gym]}</span>
-  <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${burpeeTotal(c)} B · −10</button>`:''}<button data-act="bplus" class="bplus">+${c.bper||10} burpees</button></span></div></div>`;
+  <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${burpeeTotal(c)} B · −10</button>`:''}${bRun?'':`<button data-act="bstart" class="bplus">▶ ${c.bper||10} burpees</button>`}</span></div></div>`;
   c.exs.forEach((e,ei)=>{
     {const n=bubbles(e,c.burpees);e.done=e.done.map(d=>d.length===n?d:d.length===n+1?d.slice(0,n):Array(n).fill(d.every(Boolean)))}
     const sd=e.done.map(d=>setDone(e,d));const all=sd.length&&sd.every(Boolean);
@@ -371,6 +375,7 @@ function sessionView(){
     h+=`</div>`;
   });
   h+=`<button class="ghost" style="width:100%;padding:12px" data-act="addex">+ Add exercise</button>`;
+  if(bRun)h+=`<div style="height:90px"></div><div class="bbar"><div><b>Burpees</b><div class="mut"><span id="btime">0:00</span>${S.song&&ytReady?' · song playing':''}</div></div><button class="big" data-act="bend">Done</button><button class="ghost" data-act="bcancel">Cancel</button></div>`;
   const pb=pendingB(c);
   if(pb)h+=`<div style="height:90px"></div><div class="bbar"><div><b>${c.burpees} burpees</b><div class="mut">after ${esc(pb.e.name)} · set ${pb.j+1}</div></div><button class="big" data-act="bdone">Done</button><button class="ghost" data-act="bskip">Skip</button></div>`;
   return h;
@@ -383,6 +388,7 @@ function historyView(){
   h+=`<div class="card">${s.map(x=>{const k=x.knee==null?'':x.knee>0?' · <span class="tag bad">knee '+(x.knee>1?'hurt':'a little')+'</span>':' · knee ok';
     const sets=x.sets?x.sets.reduce((a,e)=>a+e.done,0)+'/'+x.sets.reduce((a,e)=>a+e.planned,0)+' sets':'';
     return `<div class="hist"><div><b>${esc(x.name)}</b> <span class="mut">${GYMS[x.gym]||''}</span><div class="mut">${dayLabel(x.date)}${x.dur?' · '+x.dur+' min':''}${sets?' · '+sets:''}${x.burpees!=null?' · '+x.burpees+' burpees':''}${k}</div></div><button class="x" data-act="del" data-v="${x.id}">${delArm===x.id?'Delete?':'×'}</button></div>`}).join('')||'<div class="mut">No sessions yet.</div>'}</div>
+  <div class="card"><b>Burpee song</b><div class="mut" style="margin:2px 0 6px">YouTube link. Plays when you start burpees, stops when you tap Done.</div><input id="song" value="${esc(S.song||'')}" placeholder="https://youtu.be/…" style="width:100%"></div>
   <div class="row"><button class="ghost" data-act="export">Back up</button><label class="ghost">Restore<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
   <p class="mut">Everything is saved on this phone. Back up now and then so you don't lose it if Safari's data gets cleared.</p>`;
   return h;
@@ -419,6 +425,7 @@ function runTimer(ei,si,ri){
   timers[k]={end:Date.now()+e.secs*1000,ri};render();
 }
 function tick(){
+  {const b=document.getElementById('btime');if(b&&bRun){const x=Math.floor((Date.now()-bRun)/1000);b.textContent=Math.floor(x/60)+':'+pad(x%60)}}
   const c=$('#clock');if(c&&S.cur){const s=Math.floor((Date.now()-S.cur.start)/1000);c.textContent=Math.floor(s/60)+':'+pad(s%60)}
   for(const [k,t] of Object.entries(timers)){
     const left=Math.ceil((t.end-Date.now())/1000);const el=document.getElementById('t'+k);
@@ -477,6 +484,32 @@ function addExOk(){
 function dlg(h){const d=$('#dlg');d.innerHTML=`<div class="card">${h}</div>`;d.hidden=false}
 function closeDlg(){$('#dlg').hidden=true;$('#dlg').innerHTML=''}
 
+/* ---------- burpee song (YouTube) ---------- */
+let bRun=0,yt=null,ytReady=false,ytFor='';
+function ytId(u){const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
+function ytStart(u){const m=String(u||'').match(/[?&#](?:t|start)=(\d+)(?:s)?/);return m?+m[1]:0}
+function ytLoad(){
+  const id=ytId(S.song);if(!id)return;
+  if(window.YT&&YT.Player){
+    if(yt&&ytFor===id)return;
+    if(yt){try{yt.destroy()}catch(e){};yt=null;ytReady=false;document.getElementById('ytwrap').innerHTML='<div id="yt"></div>'}
+    ytFor=id;
+    yt=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,controls:0,rel:0,start:ytStart(S.song)},events:{onReady:()=>{ytReady=true}}});
+    return;
+  }
+  if(!document.getElementById('ytapi')){window.onYouTubeIframeAPIReady=ytLoad;const sc=document.createElement('script');sc.id='ytapi';sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}
+}
+function ytPlay(){
+  if(yt&&ytReady){try{yt.seekTo(ytStart(S.song),true);yt.unMute();yt.setVolume(100);yt.playVideo();document.getElementById('ytwrap').classList.add('on')}catch(e){}}
+  else toast('Song not loaded — check your connection');
+}
+function ytStop(){try{yt&&yt.pauseVideo()}catch(e){}document.getElementById('ytwrap').classList.remove('on')}
+function songDialog(){
+  dlg(`<h3>Burpee song</h3><div class="mut" style="margin-bottom:8px">Paste the YouTube link of your song. In YouTube: Share → Copy link.</div>
+  <input id="songin" placeholder="https://youtu.be/…" style="width:100%;margin-bottom:12px">
+  <button class="big" data-act="songok">Save song</button><button class="ghost" style="margin-top:8px" data-act="nosong">Start without a song</button>`);
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click',ev=>{
   const b=ev.target.closest('[data-act]');
@@ -500,6 +533,11 @@ document.addEventListener('click',ev=>{
     case 'side':{const e=c.exs[i],d=e.done[s],j=+v;d[j]=!d[j];
       if(hasB(e)&&!setDone(e,d))d[d.length-1]=null;save();render();break}
     case 'bur':{const e=c.exs[i],d=e.done[s];if(!setDone(e,d))break;const k=d.length-1;d[k]=d[k]===true?false:true;save();render();break}
+    case 'bstart':if(!S.song){songDialog();break}bRun=Date.now();ytPlay();render();break;
+    case 'bend':ytStop();bRun=0;c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
+    case 'bcancel':ytStop();bRun=0;render();break;
+    case 'songok':{const v=$('#songin').value.trim();if(!ytId(v)){toast('That is not a YouTube link');break}S.song=v;save();closeDlg();ytLoad();toast('Song saved — tap ▶ again');break}
+    case 'nosong':closeDlg();bRun=Date.now();render();break;
     case 'bplus':c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
     case 'bminus':if(c.bsets>0){c.bsets--;save();render();toast('Removed '+(c.bper||10)+' burpees')}break;
     case 'bdone':case 'bskip':{const pb=pendingB(c);if(pb){const d=pb.e.done[pb.j];d[d.length-1]=a==='bdone'}save();render();break}
@@ -530,6 +568,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{
   const el=ev.target;
+  if(el.id==='song'){const v=el.value.trim();if(v&&!ytId(v)){toast('That is not a YouTube link');return}S.song=v;save();ytLoad();toast(v?'Song saved':'Song removed');return}
   if(el.id==='start'){S.start=el.value;sel=null;save();return}
   if(el.id==='imp'){const f=el.files[0];if(!f)return;f.text().then(tx=>{try{const n=JSON.parse(tx);if(!n.templates||!n.sessions)throw 0;S=n;save();render();toast('Restored')}catch(e){toast('Not a workout backup')}});return}
   const t=el.dataset.t!=null?S.templates[+el.dataset.t]:null;if(!t)return;
@@ -543,6 +582,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='s
 
 load();
 S.start='';
+ytLoad();
 if(S.cur&&S.cur.burpees){const c=S.cur;let n=0;for(const e of c.exs){if(c.burpees&&!e.warm)for(const d of e.done){if(d[d.length-1]===true&&(d.slice(0,-1).every(Boolean)))n++}}
   c.bper=c.burpees;c.bsets=(c.bsets||0)+n;c.exs.forEach(e=>{if(!e.warm)e.done=e.done.map(d=>d.slice(0,-1))});c.burpees=0;save()}
 if(S.cur&&S.cur.wid==='core'&&S.cur.gym==='altis'&&!S.cur.exs.some(e=>e.id==='band')){const i=S.cur.exs.findIndex(e=>e.id==='lat');
