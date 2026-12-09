@@ -365,7 +365,7 @@ function sessionView(){
       const bv=B?d[d.length-1]:undefined,pend=B&&sd[si]&&bv==null;
       const bs=B?`<button class="bs ${sd[si]&&bv===false?'skip':''} ${pend?'pend':''}" data-act="bur" data-i="${ei}" data-s="${si}">${!sd[si]?'+'+c.burpees+' B':pend?'Do '+c.burpees+' B':bv?c.burpees+' B ✓':'no B'}</button>`:'';
       return `<div class="sb ${sd[si]?'on':''} ${run?'run':''}">${top}${bs}</div>`}).join('')}</div>`;
-    if(all&&e.load){const up=+(e.load+e.step).toFixed(1);
+    if(false&&all&&e.load){ /* next-time weight prompt removed: change weights in Edit instead */const up=+(e.load+e.step).toFixed(1);
       h+=`<div class="nx">Next time? <button class="${e.next==='same'?'on':''}" data-act="next" data-i="${ei}" data-v="same">Same ${e.load}</button><button class="${e.next==='up'?'on':''}" data-act="next" data-i="${ei}" data-v="up">+${e.step} → ${up} ${esc(e.unit)}</button></div>`}
     h+=`</div>`;
   });
