@@ -266,7 +266,8 @@ function segment(chunk){
 function plan(){
   const items=N().filter(it=>!it.got).map(it=>{const ss=storesOf(it);return {it,stores:it.pin&&ss.includes(it.pin)?[it.pin,...ss.filter(x=>x!==it.pin)]:it.pin?[it.pin,...ss]:ss}});
   // try every combination of stores; keep the one that covers the most items with the fewest stops
-  const drv=ORDER.filter(s=>s!=='AZ');let best=null;
+  const shut=new Set(ORDER.filter(s=>s!=='AZ'&&typeof openAt==='function'&&!openAt(s,Date.now()+20*6e4)));
+  const drv=ORDER.filter(s=>s!=='AZ'&&!shut.has(s));let best=null;
   for(let m=0;m<1<<drv.length;m++){
     const T=new Set(drv.filter((_,i)=>m>>i&1));T.add('AZ');
     const c={};let cov=0,pref=0;
@@ -275,13 +276,13 @@ function plan(){
     const sc=[cov,-(T.size),-pref];
     if(!best||sc[0]>best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]>best.sc[1]||(sc[1]===best.sc[1]&&sc[2]>best.sc[2]))))best={sc,at};
   }
-  items.forEach((x,i)=>{x.at=best.at[i]||x.stores[0]||null;if(x.at&&x.at!==x.stores[0]&&!(['CW','CB'].includes(x.at)&&['CW','CB'].includes(x.stores[0])))x.from=x.stores[0]});
+  items.forEach((x,i)=>{x.at=best.at[i]||x.stores.find(o=>!shut.has(o))||x.stores[0]||null;if(x.at&&x.at!==x.stores[0]&&!(['CW','CB'].includes(x.at)&&['CW','CB'].includes(x.stores[0])))x.from=x.stores[0]});
   const by={};ORDER.forEach(s=>by[s]=[]);
   items.forEach(x=>x.at&&by[x.at].push(x));
   const out=ORDER.map(s=>{
-    const n=by[s].length,shr=x=>x.stores.includes('SP')&&x.stores.includes('AL')&&(s==='SP'||s==='AL');
+    const n=by[s].length,shr=x=>x.stores.length>1;
     const sh=items.filter(x=>x.at!==s&&x.stores.includes(s)&&shr(x)),also=items.filter(x=>x.at!==s&&x.stores.includes(s)&&!shr(x));
-    return {s,items:by[s],n,sh,also,kind:n===0?'p':(s==='AZ'||n>=MIN?'t':'w')};
+    return {s,items:by[s],n,sh,also,closed:shut.has(s),kind:n===0?'p':(s==='AZ'||n>=MIN?'t':'w')};
   });
   const rank={t:0,w:1,p:2};
   out.sort((a,b)=>rank[a.kind]-rank[b.kind]||b.n-a.n);
@@ -368,7 +369,7 @@ function render(){
   $('#plan').innerHTML=sw+head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
     const step=r&&r.ok.includes(o.s)?`<u>${r.ok.indexOf(o.s)+1}</u>`:'';
     const shut=r&&r.shut.includes(o.s);
-    const status=shut?`<i>closed by then</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
+    const status=shut?`<i>closed by then</i>`:o.closed&&o.n?`<i>closed now</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
     const list=o.pair?o.pair:o.kind==='p'?[]:o.kind==='t'?o.items.concat(o.sh):o.items,gray=o.pair?[]:o.kind==='p'?o.sh.concat(o.also):o.kind==='t'?[]:o.sh;
     const or=o.alt&&prevAlt===o.alt?'<div class="or">Or</div>':'';prevAlt=o.s;
     return or+`<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.pair?o.pair.length:o.kind==='p'?o.sh.length+o.also.length:o.kind==='t'?o.n+o.sh.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip${o.pair&&x.stores.length===1?' y':''}" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}</div></div>`;
