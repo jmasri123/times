@@ -233,7 +233,7 @@ function segment(chunk){
 
 // ---------- plan ----------
 function plan(){
-  const items=st.needs.filter(it=>!it.got).map(it=>({it,stores:storesOf(it)}));
+  const items=st.needs.filter(it=>!it.got).map(it=>{const ss=storesOf(it);return {it,stores:it.pin&&ss.includes(it.pin)?[it.pin,...ss.filter(x=>x!==it.pin)]:it.pin?[it.pin,...ss]:ss}});
   // try every combination of stores; keep the one that covers the most items with the fewest stops
   const drv=ORDER.filter(s=>s!=='AZ');let best=null;
   for(let m=0;m<1<<drv.length;m++){
@@ -349,11 +349,12 @@ st.hist=st.hist||{}; // name -> {store: count}
 let gotNow={}; // ticked this visit
 function logBuy(name,store,d=1){const k=norm(name);const h=st.hist[k]=st.hist[k]||{n:cap(name.toLowerCase())};h[store]=Math.max(0,(h[store]||0)+d);save()}
 function usual(s){
-  const need=new Set(st.needs.map(x=>norm(x.name)));const seen=new Set();const out=[];
+  const id=n=>{const m=match(n);return m&&m.k!=='produce'?m.k:norm(n)};
+  const need=new Set(st.needs.map(x=>id(x.name)));const seen=new Set();const out=[];
   Object.entries(st.hist).forEach(([k,h])=>{if(h[s]>0){out.push({k,n:h.n,c:h[s]});seen.add(k)}});
   CAT.forEach(([stores,name])=>{const k=norm(name);if(stores[0]===s&&!seen.has(k)&&k!=='produce'){out.push({k,n:cap(name),c:0});seen.add(k)}});
-  Object.entries(st.cat).forEach(([k,stores])=>{if(stores[0]===s&&!seen.has(k)){out.push({k,n:cap(k),c:0});seen.add(k)}});
-  return out.filter(x=>!need.has(x.k)||gotNow[x.k]).sort((a,b)=>b.c-a.c).slice(0,16);
+  Object.entries(st.cat).forEach(([k,stores])=>{if(stores[0]===s&&!seen.has(k)){out.push({k,n:st.nm[k]||cap(k),c:0});seen.add(k)}});
+  return out.filter(x=>!need.has(id(x.n))&&!need.has(x.k)).sort((a,b)=>b.c-a.c).slice(0,16);
 }
 function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
@@ -506,7 +507,7 @@ $('#plan').onclick=e=>{
 $('#sv').onclick=e=>{
   if(e.target.closest('.back'))return closeStore();
   if(e.target.closest('.pin'))return pinHere();
-  const u=e.target.closest('[data-u]');if(u){const k=u.dataset.u,h=st.hist[k],n=h?h.n:u.textContent;gotNow[k]=!gotNow[k];logBuy(n,cur,gotNow[k]?1:-1);renderStore();return}
+  const u=e.target.closest('[data-u]');if(u){const h=st.hist[u.dataset.u],n=h?h.n:u.textContent.trim();st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now(),pin:cur});save();render();return}
   const b=e.target.closest('[data-b]');if(b)bought(b.dataset.b);
 };
 
