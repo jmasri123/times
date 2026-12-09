@@ -382,8 +382,8 @@ function sessionView(){
 const stepper=(l,i,f,v)=>`<label>${l}<span class="st"><button data-act="st" data-i="${i}" data-f="${f}" data-d="-1">−</button><span>${v}</span><button data-act="st" data-i="${i}" data-f="${f}" data-d="1">+</button></span></label>`;
 function historyView(){
   const st=kneeStats();
-  let h=`<div class="card"><b>Knee lab</b><div class="mut" style="margin:2px 0 6px">One leg exercise per Core session; the next day you rate your knee. Two painful days = culprit (taken out of the rotation).</div><table>${Object.values(st).map(x=>`<tr><td>${esc(x.name)}</td><td>${x.status==='culprit'?'<span class="tag bad">culprit</span>':x.status==='suspect'?'<span class="tag bad">suspect '+x.pain+'/'+x.tests+'</span>':x.status==='clear'?'<span class="tag">clear '+x.tests+'×</span>':'<span class="mut">not tested</span>'}</td></tr>`).join('')}</table></div>`;
-  const s=S.sessions.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  let h='';
+  const s=S.sessions.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:sts(b)-sts(a)); // newest first
   h+=`<div class="card">${s.map(x=>{const k=x.knee==null?'':x.knee>0?' · <span class="tag bad">knee '+(x.knee>1?'hurt':'a little')+'</span>':' · knee ok';
     const sets=x.sets&&x.sets.length?x.sets.reduce((a,e)=>a+e.done,0)+'/'+x.sets.reduce((a,e)=>a+e.planned,0)+' sets':'';
     return `<div class="hist"><div><b>${esc(x.name)}</b> <span class="mut">${GYMS[x.gym]||''}</span><div class="mut">${dayLabel(x.date)}${x.dur?' · '+x.dur+' min':''}${sets?' · '+sets:''}${x.burpees!=null?' · '+x.burpees+' burpees':''}${k}</div></div><button class="x" data-act="del" data-v="${x.id}">${delArm===x.id?'Delete?':'×'}</button></div>`}).join('')||'<div class="mut">No sessions yet.</div>'}</div>
