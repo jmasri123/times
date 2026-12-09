@@ -475,7 +475,7 @@ function catalog(){
     const k=norm(names[0]);
     const EXP={meat:['ribeye','ground meat','chuck roast'],chicken:['chicken breast','drumsticks','chicken wings']};
     if(EXP[k]){const ps=st.cat[k]&&st.cat[k].length?st.cat[k]:stores;EXP[k].forEach(n=>{const a=norm(n);m[a]={k:a,n:cap(n),stores:ps}});return}
-    if(k==='spices'){const ps=st.cat.spices&&st.cat.spices.length?st.cat.spices:stores;
+    if(k==='spice'){const ps=st.cat.spice&&st.cat.spice.length?st.cat.spice:stores;
       names.forEach(n=>{const a=norm(n);if(!GENERIC.map(norm).includes(a)){m[a]={k:a,n:cap(n),stores:ps};(st.cg=st.cg||{})[a]=st.cg[a]||'Spices'}});return}
     if(k==='produce'){const ps=st.cat.produce&&st.cat.produce.length?st.cat.produce:stores;
       names.forEach(n=>{const a=norm(n);if(!GENERIC.map(norm).includes(a))m[a]={k:a,n:cap(n),stores:ps}});return}
@@ -486,7 +486,7 @@ function catalog(){
 }
 function renderItems(){
   const list=catalog().filter(x=>!ifl||x.stores.includes(ifl));
-  $('#iv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Items</h1></div>
+  $('#iv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Items</h1><button class="pin addp">+ Add product</button></div>
   <div class="pills"><button data-f="" class="${ifl?'':'on'}">All</button>${ORDER.map(s=>`<button data-f="${s}" class="${ifl===s?'on':''}">${S[s]}</button>`).join('')}</div>
   <div class="ih"><span>Product</span><span>Exclusive to</span><span>Buy from</span></div>
   ${ifl?`<form id="iadd"><input placeholder="Add to ${S[ifl]}…" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`:''}
@@ -509,9 +509,34 @@ function catSheet(x){
   };
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
 }
+function addProduct(){
+  let name='',cg=null;const ch=storeChooser([]);const box=$('#sheet>div');
+  const guess=()=>name.trim()?catOf(norm(name),name):'Other';
+  const draw=()=>{const c=cg||guess();box.innerHTML=`<h2>Add product</h2><input class="pname" placeholder="Product name" value="${esc(name)}" autocomplete="off" style="width:100%;font:17px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;margin:8px 0 4px;outline:none"><div class="pills" style="margin-top:6px">${CATS.map(k=>`<button data-c="${k}" class="${c===k?'on':''}">${k}</button>`).join('')}</div>${ch.html()}<div class="acts"><button class="del">Cancel</button><button class="ok">Save</button></div>`;
+    const i=box.querySelector('.pname');i.oninput=()=>{name=i.value;const g=guess();box.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',(cg||g)===b.dataset.c))};
+    const on=box.querySelector('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'})};
+  draw();$('#sheet').classList.add('on');setTimeout(()=>{const i=box.querySelector('.pname');i&&i.focus()},50);
+  const close=()=>{$('#sheet').classList.remove('on');renderItems()};
+  box.onclick=e=>{
+    if(e.target.closest('.pname'))return;
+    const cc=e.target.closest('[data-c]');if(cc){cg=cc.dataset.c;draw();return}
+    if(ch.click(e)){draw();return}
+    if(e.target.closest('.del'))return close();
+    if(e.target.closest('.ok')){
+      const n=name.trim(),sel=ch.value();
+      if(!n){box.querySelector('.pname').focus();return}
+      if(!sel.length){alert('Pick at least one store.');return}
+      const k=norm(n),c=cg||guess();
+      st.cat[k]=sel;st.nm[k]=cap(n);st.cg=st.cg||{};st.cg[k]=c;st.open=st.open||{};st.open[c]=true;save();close();
+      setTimeout(()=>{const r=document.querySelector(`[data-k="${k}"]`);if(r){r.scrollIntoView({block:'center'});r.style.background='var(--acs)';setTimeout(()=>r.style.background='',1500)}},60);
+    }
+  };
+  $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
+}
 $('#items').onclick=()=>{document.body.classList.add('items');renderItems();scrollTo(0,0)};
 $('#iv').onclick=e=>{
   if(e.target.closest('.back')){document.body.classList.remove('items');render();return}
+  if(e.target.closest('.addp'))return addProduct();
   const c=e.target.closest('[data-cat]');if(c){st.open=st.open||{};st.open[c.dataset.cat]=!st.open[c.dataset.cat];save();renderItems();return}
   const f=e.target.closest('[data-f]');if(f){ifl=f.dataset.f||null;renderItems();return}
   const r=e.target.closest('[data-k]');if(r){const x=catalog().find(c=>c.k===r.dataset.k);x&&catSheet(x)}
