@@ -90,9 +90,6 @@ h1{font-size:24px;margin:4px 2px 10px}
 .ctx button{flex:1;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:10px;font-size:17px;font-weight:600}
 .bur{margin-left:auto;display:flex;gap:6px}
 .bplus.go{background:var(--bad)}
-#ytwrap{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);width:128px;height:72px;border-radius:10px;overflow:hidden;z-index:6;opacity:0;pointer-events:none}
-#ytwrap.on{opacity:1}
-#ytwrap iframe{width:100%;height:100%;border:0}
 .bplus{background:var(--ac);color:#fff;font-weight:700;border-radius:99px;padding:8px 14px;font-size:16px}
 .bcount{border:1px solid var(--bd);border-radius:99px;padding:8px 12px;font-size:16px;font-weight:700}
 .meta{font-size:19px;color:var(--mut);margin-top:1px}
@@ -122,7 +119,7 @@ td:last-child{text-align:right}
 .tpl .er{display:grid;grid-template-columns:1fr 46px 46px 58px 26px;gap:4px;align-items:center;margin:4px 0}
 .tpl .er input{padding:5px;font-size:14px;text-align:center}
 .tpl .er input:first-child{text-align:left}
-</style></head><body><main id="app"></main><div id="ytwrap"><div id="yt"></div></div><div id="dlg" hidden></div><div id="toast" hidden></div>
+</style></head><body><main id="app"></main><div id="dlg" hidden></div><div id="toast" hidden></div>
 <script>
 'use strict';
 const KEY='workout.v1';
@@ -388,7 +385,8 @@ function historyView(){
   h+=`<div class="card">${s.map(x=>{const k=x.knee==null?'':x.knee>0?' · <span class="tag bad">knee '+(x.knee>1?'hurt':'a little')+'</span>':' · knee ok';
     const sets=x.sets?x.sets.reduce((a,e)=>a+e.done,0)+'/'+x.sets.reduce((a,e)=>a+e.planned,0)+' sets':'';
     return `<div class="hist"><div><b>${esc(x.name)}</b> <span class="mut">${GYMS[x.gym]||''}</span><div class="mut">${dayLabel(x.date)}${x.dur?' · '+x.dur+' min':''}${sets?' · '+sets:''}${x.burpees!=null?' · '+x.burpees+' burpees':''}${k}</div></div><button class="x" data-act="del" data-v="${x.id}">${delArm===x.id?'Delete?':'×'}</button></div>`}).join('')||'<div class="mut">No sessions yet.</div>'}</div>
-  <div class="card"><b>Burpee song</b><div class="mut" style="margin:2px 0 6px">YouTube link. Plays when you start burpees, stops when you tap Done.</div><input id="song" value="${esc(S.song||'')}" placeholder="https://youtu.be/…" style="width:100%"></div>
+  <div class="card"><b>Burpee song</b><div class="mut" style="margin:2px 0 8px">Plays (on repeat) when you start burpees, stops when you tap Done.</div>
+  <div class="row" style="justify-content:space-between"><span>${S.song?esc(S.songName||'Recording'):'<span class="mut">None</span>'}</span><label class="ghost">${S.song?'Change':'Choose'}<input type="file" id="songfile" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden></label></div></div>
   <div class="row"><button class="ghost" data-act="export">Back up</button><label class="ghost">Restore<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
   <p class="mut">Everything is saved on this phone. Back up now and then so you don't lose it if Safari's data gets cleared.</p>`;
   return h;
@@ -484,30 +482,17 @@ function addExOk(){
 function dlg(h){const d=$('#dlg');d.innerHTML=`<div class="card">${h}</div>`;d.hidden=false}
 function closeDlg(){$('#dlg').hidden=true;$('#dlg').innerHTML=''}
 
-/* ---------- burpee song (YouTube) ---------- */
-let bRun=0,yt=null,ytReady=false,ytFor='';
-function ytId(u){const m=String(u||'').match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(u)?u:null)}
-function ytStart(u){const m=String(u||'').match(/[?&#](?:t|start)=(\d+)(?:s)?/);return m?+m[1]:0}
-function ytLoad(){
-  const id=ytId(S.song);if(!id)return;
-  if(window.YT&&YT.Player){
-    if(yt&&ytFor===id)return;
-    if(yt){try{yt.destroy()}catch(e){};yt=null;ytReady=false;document.getElementById('ytwrap').innerHTML='<div id="yt"></div>'}
-    ytFor=id;
-    yt=new YT.Player('yt',{videoId:id,playerVars:{playsinline:1,controls:0,rel:0,start:ytStart(S.song)},events:{onReady:()=>{ytReady=true}}});
-    return;
-  }
-  if(!document.getElementById('ytapi')){window.onYouTubeIframeAPIReady=ytLoad;const sc=document.createElement('script');sc.id='ytapi';sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}
-}
-function ytPlay(){
-  if(yt&&ytReady){try{yt.seekTo(ytStart(S.song),true);yt.unMute();yt.setVolume(100);yt.playVideo();document.getElementById('ytwrap').classList.add('on')}catch(e){}}
-  else toast('Song not loaded — check your connection');
-}
-function ytStop(){try{yt&&yt.pauseVideo()}catch(e){}document.getElementById('ytwrap').classList.remove('on')}
+/* ---------- burpee song (audio recording kept on this phone) ---------- */
+let bRun=0,ytReady=false;const audio=new Audio();audio.loop=true;audio.preload='auto';
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('workout',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function songSave(file){const db=await idb();await new Promise((ok,no)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(file,'song');t.oncomplete=ok;t.onerror=()=>no(t.error)});S.songName=file.name;S.song=true;save();ytLoad()}
+function ytLoad(){if(!S.song)return;idb().then(db=>{const r=db.transaction('files').objectStore('files').get('song');r.onsuccess=()=>{if(r.result){if(audio.src)URL.revokeObjectURL(audio.src);audio.src=URL.createObjectURL(r.result);ytReady=true}}}).catch(()=>{})}
+function ytPlay(){if(!ytReady){toast('No recording loaded');return}try{audio.currentTime=0;const p=audio.play();if(p&&p.catch)p.catch(()=>toast('Could not play the recording'))}catch(e){}}
+function ytStop(){try{audio.pause();audio.currentTime=0}catch(e){}}
 function songDialog(){
-  dlg(`<h3>Burpee song</h3><div class="mut" style="margin-bottom:8px">Paste the YouTube link of your song. In YouTube: Share → Copy link.</div>
-  <input id="songin" placeholder="https://youtu.be/…" style="width:100%;margin-bottom:12px">
-  <button class="big" data-act="songok">Save song</button><button class="ghost" style="margin-top:8px" data-act="nosong">Start without a song</button>`);
+  dlg(`<h3>Burpee song</h3><div class="mut" style="margin-bottom:10px">Pick your recording. From Voice Memos, first use Share → Save to Files.</div>
+  <label class="big" style="margin-bottom:8px">Choose recording<input type="file" id="songfile" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden></label>
+  <button class="ghost" style="width:100%" data-act="nosong">Start without a song</button>`);
 }
 
 /* ---------- events ---------- */
@@ -536,7 +521,6 @@ document.addEventListener('click',ev=>{
     case 'bstart':if(!S.song){songDialog();break}bRun=Date.now();ytPlay();render();break;
     case 'bend':ytStop();bRun=0;c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
     case 'bcancel':ytStop();bRun=0;render();break;
-    case 'songok':{const v=$('#songin').value.trim();if(!ytId(v)){toast('That is not a YouTube link');break}S.song=v;save();closeDlg();ytLoad();toast('Song saved — tap ▶ again');break}
     case 'nosong':closeDlg();bRun=Date.now();render();break;
     case 'bplus':c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
     case 'bminus':if(c.bsets>0){c.bsets--;save();render();toast('Removed '+(c.bper||10)+' burpees')}break;
@@ -568,7 +552,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('change',ev=>{
   const el=ev.target;
-  if(el.id==='song'){const v=el.value.trim();if(v&&!ytId(v)){toast('That is not a YouTube link');return}S.song=v;save();ytLoad();toast(v?'Song saved':'Song removed');return}
+  if(el.id==='songfile'){const f=el.files[0];if(!f)return;songSave(f).then(()=>{const inDlg=!$('#dlg').hidden;closeDlg();render();toast(inDlg?'Saved — tap ▶ to start':'Song saved')}).catch(()=>toast('Could not save the recording'));return}
   if(el.id==='start'){S.start=el.value;sel=null;save();return}
   if(el.id==='imp'){const f=el.files[0];if(!f)return;f.text().then(tx=>{try{const n=JSON.parse(tx);if(!n.templates||!n.sessions)throw 0;S=n;save();render();toast('Restored')}catch(e){toast('Not a workout backup')}});return}
   const t=el.dataset.t!=null?S.templates[+el.dataset.t]:null;if(!t)return;
@@ -582,6 +566,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='s
 
 load();
 S.start='';
+if(typeof S.song==='string'){S.song=false;save()}
 ytLoad();
 if(S.cur&&S.cur.burpees){const c=S.cur;let n=0;for(const e of c.exs){if(c.burpees&&!e.warm)for(const d of e.done){if(d[d.length-1]===true&&(d.slice(0,-1).every(Boolean)))n++}}
   c.bper=c.burpees;c.bsets=(c.bsets||0)+n;c.exs.forEach(e=>{if(!e.warm)e.done=e.done.map(d=>d.slice(0,-1))});c.burpees=0;save()}
