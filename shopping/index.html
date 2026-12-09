@@ -498,7 +498,8 @@ function renderItems(){
   <div class="pills"><button data-f="" class="${ifl?'':'on'}">All</button>${ORDER.map(s=>`<button data-f="${s}" class="${ifl===s?'on':''}">${S[s]}</button>`).join('')}</div>
   <div class="ih"><span>Product</span><span>Exclusive to</span><span>Buy from</span></div>
   ${ifl?`<form id="iadd"><input placeholder="Add to ${S[ifl]}…" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`:''}
-  ${(()=>{const ci=[...new Set(list.map(y=>y.c))];return list.map((x,i)=>{const z=ci.indexOf(x.c)%2?' alt':'';return (i===0||list[i-1].c!==x.c?`<button class="cat${z}${st.open&&st.open[x.c]?' on':''}" data-cat="${x.c}"><span>${x.c}</span><i>${list.filter(y=>y.c===x.c).length}</i></button>`:'')+(st.open&&st.open[x.c]?'':'<!--')+`<button class="ir${z}" data-k="${x.k}"><span>${esc(x.n)}</span><span class="ex">${modeOf(x.stores)==='ex'?sn(x.stores[0]):''}</span><span>${modeOf(x.stores)==='any'?'Any store':modeOf(x.stores)==='or'?orText(x.stores):''}</span></button>`+(st.open&&st.open[x.c]?'':'-->')}).join('')})()}`;
+  ${(ifl?CATS.filter(c=>list.some(y=>y.c===c)):CATS.filter(c=>c!=='Other'||list.some(y=>y.c===c))).map((c,ci)=>{const z=ci%2?' alt':'',rows=list.filter(y=>y.c===c),open=st.open&&st.open[c];
+    return `<button class="cat${z}${open?' on':''}" data-cat="${c}"><span>${c}</span><i>${rows.length}</i></button>`+(open?rows.map(x=>`<button class="ir${z}" data-k="${x.k}"><span>${esc(x.n)}</span><span class="ex">${modeOf(x.stores)==='ex'?sn(x.stores[0]):''}</span><span>${modeOf(x.stores)==='any'?'Any store':modeOf(x.stores)==='or'?orText(x.stores):''}</span></button>`).join('')+(rows.length?'':`<button class="ir${z}" data-addc="${c}" style="display:block;color:var(--ac);font-weight:600">+ Add a ${c.toLowerCase()} product</button>`):'')}).join('')}`;
   const on=$('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
   const f=$('#iadd');if(f)f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value;
     parse(v).forEach(n=>{const k=norm(n),m=match(n),cur0=(m?m.stores:[]).filter(s=>s!==ifl);const c=catOf(k,n);st.cat[k]=[...cur0,ifl];if(!st.nm[k])st.nm[k]=cap(n);if(c!=='Other'){st.cg=st.cg||{};st.cg[k]=c}});
@@ -525,8 +526,8 @@ function catSheet(x){
   };
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
 }
-function addProduct(){
-  let name='',cg=null;const ch=storeChooser([]);const box=$('#sheet>div');
+function addProduct(c0){
+  let name='',cg=c0||null;const ch=storeChooser([]);const box=$('#sheet>div');
   const guess=()=>name.trim()?catOf(norm(name),name):'Other';
   const draw=()=>{const c=cg||guess();box.innerHTML=`<h2>Add product</h2><input class="pname" placeholder="Product name" value="${esc(name)}" autocomplete="off" style="width:100%;font:17px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;margin:8px 0 4px;outline:none"><div class="pills wrap" style="margin-top:6px">${CATS.map(k=>`<button data-c="${k}" class="${c===k?'on':''}">${k}</button>`).join('')}</div>${ch.html()}<div class="acts"><button class="del">Cancel</button><button class="ok">Save</button></div>`;
     const i=box.querySelector('.pname');i.oninput=()=>{name=i.value;const g=guess();box.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',(cg||g)===b.dataset.c))};
@@ -553,6 +554,7 @@ $('#items').onclick=()=>{document.body.classList.add('items');renderItems();scro
 $('#iv').onclick=e=>{
   if(e.target.closest('.back')){document.body.classList.remove('items');render();return}
   if(e.target.closest('.addp'))return addProduct();
+  const ac=e.target.closest('[data-addc]');if(ac)return addProduct(ac.dataset.addc);
   const c=e.target.closest('[data-cat]');if(c){st.open=st.open||{};st.open[c.dataset.cat]=!st.open[c.dataset.cat];save();renderItems();return}
   const f=e.target.closest('[data-f]');if(f){ifl=f.dataset.f||null;renderItems();return}
   const r=e.target.closest('[data-k]');if(r){const x=catalog().find(c=>c.k===r.dataset.k);x&&catSheet(x)}
