@@ -389,7 +389,7 @@ function historyView(){
     return `<div class="hist"><div><b>${esc(x.name)}</b> <span class="mut">${GYMS[x.gym]||''}</span><div class="mut">${dayLabel(x.date)}${x.dur?' · '+x.dur+' min':''}${sets?' · '+sets:''}${x.burpees!=null?' · '+x.burpees+' burpees':''}${k}</div></div><button class="x" data-act="del" data-v="${x.id}">${delArm===x.id?'Delete?':'×'}</button></div>`}).join('')||'<div class="mut">No sessions yet.</div>'}</div>
   <div class="card"><b>Burpee song</b><div class="mut" style="margin:2px 0 8px">Plays (on repeat) when you start burpees, stops when you tap Done.</div>
   <div class="row" style="justify-content:space-between"><span>${S.song?esc(S.songName||'Recording'):'<span class="mut">None</span>'}</span><label class="ghost">${S.song?'Change':'Choose'}<input type="file" id="songfile" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden></label></div></div>
-  <div class="row"><button class="ghost" data-act="export">Back up</button><label class="ghost">Restore<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
+  <div class="row"><button class="ghost" data-act="export">Back up</button><button class="ghost x" data-act="clearhist">${delArm==='ALL'?'Tap again to clear':'Clear history'}</button><label class="ghost">Restore<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
   <p class="mut">Everything is saved on this phone. Back up now and then so you don't lose it if Safari's data gets cleared.</p>`;
   return h;
 }
@@ -549,6 +549,7 @@ document.addEventListener('click',ev=>{
     case 'close':closeDlg();break;
     case 'discard':if(confirm('Discard this workout?')){S.cur=null;timers={};view='home';save();closeDlg();render()}break;
     case 'del':if(delArm===v){S.sessions=S.sessions.filter(x=>x.id!==v);delArm=null;save()}else delArm=v;render();break;
+    case 'clearhist':if(delArm==='ALL'){S.sessions=[];delArm=null;save();render();toast('History cleared')}else{delArm='ALL';render()}break;
     case 'export':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='workout-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);break}
     case 'trm':{const t=S.templates[+b.dataset.t];t.ex.splice(+b.dataset.e,1);save();render();break}
     case 'tadd':{const t=S.templates[+b.dataset.t];t.ex.push(E('x'+Date.now(),'New exercise',5,5,0));save();render();break}
