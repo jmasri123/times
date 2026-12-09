@@ -67,6 +67,15 @@ h1{font-size:26px;margin:2px 2px 10px}
 body.store #sv{display:block}body.store #home{display:none}
 #iv{display:none}body.items #iv{display:block}body.items #home{display:none}
 #pv{display:none}body.pick #pv{display:block}body.pick #home{display:none}
+#rv{display:none}body.rec #rv{display:block}body.rec #home{display:none}
+#home .sh .pin{padding:7px 10px;font-size:14px}#home .sh{gap:6px}
+.rc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:8px;font-size:18px}
+.rc i{font-style:normal;font-size:28px}.rc small{margin-left:auto;color:var(--mut);font-size:14px}
+.ri{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:6px;font-size:17px}
+.ri .ck{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--bd)}
+.ri.on .ck{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--ac)}
+.ri small{color:var(--ac);font-size:13px;font-weight:600}.ri .rx{margin-left:auto;width:28px;height:28px;border-radius:99px;border:1px solid var(--bd);color:var(--mut);font-size:16px;line-height:26px;text-align:center}
+.ri.dim{color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:80px}
 .tile{position:relative;background:var(--card);border:1.5px solid var(--bd);border-radius:14px;padding:12px 4px 10px;text-align:center;font-size:14px;line-height:1.2}
 .tile i{display:block;font-style:normal;font-size:38px;line-height:1.15;margin-bottom:6px}
@@ -116,13 +125,14 @@ body.store #sv{display:block}body.store #home{display:none}
 #toast button{color:var(--ac);font-weight:700;padding:0 10px}
 </style></head><body><main>
 <div id="home">
-  <div class="sh"><h1>Shopping</h1><button class="pin" id="items">Items</button><button class="pin" id="here">📍 I'm at…</button></div>
+  <div class="sh"><h1>Shopping</h1><button class="pin" id="items">Items</button><button class="pin" id="recipes">Recipes</button><button class="pin" id="here">📍 I'm at…</button></div>
   <form id="add"><textarea id="in" rows="1" placeholder="Milk, eggs, onions…" autocomplete="off" enterkeyhint="done"></textarea><button type="button" id="browse" aria-label="Browse pictures"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></button><button type="button" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button><button aria-label="Add"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button></form>
   <div id="plan"></div>
 </div>
 <div id="sv"></div>
 <div id="iv"></div>
 <div id="pv"></div>
+<div id="rv"></div>
 </main>
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
@@ -594,6 +604,39 @@ $('#pv').onclick=e=>{
   if(onList(x))st.needs=st.needs.filter(n=>n.got||!(norm(n.name)===x.k||(m=>m&&m.k!=='produce'&&m.k===x.k)(match(n.name))));
   else st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:x.n,t:Date.now()});
   save();renderPick();
+};
+
+// ---------- recipes ----------
+if(!st.recipes){st.recipes=[{id:'burgers',name:'Burgers',items:['Ground meat','Burger buns','Sliced cheese','Lettuce','Tomatoes','Red onions','Pickles','Ketchup','Mustard']}];save()}
+const nkey=q=>{const m=match(q);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(q)};
+const needOn=n=>st.needs.some(x=>!x.got&&nkey(x.name)===nkey(n));
+let rcur=null,rsel={};
+function renderRecipes(){
+  if(!rcur){
+    $('#rv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Recipes</h1><button class="pin" id="rnew">+ New recipe</button></div>`+
+      (st.recipes.length?st.recipes.map(r=>`<button class="rc" data-r="${r.id}"><i>${r.emo||'🍽️'}</i><span>${esc(r.name)}</span><small>${r.items.length} items</small></button>`).join(''):'<div class="empty">No recipes yet.</div>');
+    return;
+  }
+  const r=st.recipes.find(x=>x.id===rcur);if(!r){rcur=null;return renderRecipes()}
+  const todo=r.items.filter(n=>!needOn(n)&&rsel[n]!==false);
+  $('#rv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${esc(r.name)}</h1><button class="pin" id="rren">Rename</button></div>
+    <p style="color:var(--mut);margin:-4px 2px 12px;font-size:14px">Untick what you already have, then add the rest to your list.</p>
+    ${r.items.map(n=>{const on=needOn(n);return `<div class="ri${on?' dim':rsel[n]!==false?' on':''}" data-ri="${esc(n)}"><span class="ck"></span><span>${esc(n)}${on?' <small>on list</small>':''}</span><button class="rx" data-rx="${esc(n)}" aria-label="Remove from recipe">×</button></div>`}).join('')}
+    <form id="radd" style="display:flex;gap:6px;margin:10px 0"><input placeholder="Add ingredient…" autocomplete="off" enterkeyhint="done" style="flex:1;min-width:0;font:16px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;outline:none"><button style="padding:0 16px;border-radius:12px;background:var(--card);border:1px solid var(--bd);font-weight:600">Add</button></form>
+    <div class="pbar"><button id="rdel" style="color:var(--wait)">Delete recipe</button><button class="ok" id="rgo" ${todo.length?'':'disabled style="opacity:.5"'}>Add ${todo.length} to list</button></div><div style="height:70px"></div>`;
+  $('#radd').onsubmit=e=>{e.preventDefault();const v=e.target.querySelector('input').value;parse(v).forEach(n=>{n=cap(n);if(!r.items.some(x=>nkey(x)===nkey(n)))r.items.push(n)});save();renderRecipes();setTimeout(()=>{const i=$('#radd input');i&&i.focus()},50)};
+}
+$('#recipes').onclick=()=>{rcur=null;document.body.classList.add('rec');renderRecipes();scrollTo(0,0)};
+$('#rv').onclick=e=>{
+  if(e.target.closest('.back')){if(rcur){rcur=null;renderRecipes()}else{document.body.classList.remove('rec');render()}scrollTo(0,0);return}
+  if(e.target.closest('#rnew')){const n=prompt('Recipe name');if(n&&n.trim()){const r={id:Date.now().toString(36),name:cap(n.trim()),items:[]};st.recipes.push(r);save();rcur=r.id;rsel={};renderRecipes()}return}
+  const rc=e.target.closest('[data-r]');if(rc){rcur=rc.dataset.r;rsel={};renderRecipes();scrollTo(0,0);return}
+  const r=st.recipes.find(x=>x.id===rcur);if(!r)return;
+  const rx=e.target.closest('[data-rx]');if(rx){r.items=r.items.filter(n=>n!==rx.dataset.rx);save();renderRecipes();return}
+  const ri=e.target.closest('[data-ri]');if(ri&&!needOn(ri.dataset.ri)){const n=ri.dataset.ri;rsel[n]=rsel[n]===false;renderRecipes();return}
+  if(e.target.closest('#rren')){const n=prompt('Rename recipe',r.name);if(n&&n.trim()){r.name=cap(n.trim());save();renderRecipes()}return}
+  if(e.target.closest('#rdel')){if(confirm('Delete the '+r.name+' recipe?')){st.recipes=st.recipes.filter(x=>x!==r);save();rcur=null;renderRecipes()}return}
+  if(e.target.closest('#rgo')){const todo=r.items.filter(n=>!needOn(n)&&rsel[n]!==false);if(!todo.length)return;rcur=null;document.body.classList.remove('rec');addText(todo.join(', '));scrollTo(0,0);return}
 };
 
 // ---------- bought + undo ----------
