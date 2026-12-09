@@ -448,7 +448,7 @@ $('#here').onclick=hereSheet;
 // ---------- items page ----------
 let ifl=null; // store filter
 // ---------- categories (Items page) ----------
-const CATS=['Fruits','Vegetables','Meat & Fish','Dairy & Eggs','Bread','Frozen','Pantry','Snacks & Nuts','Spices','Household','Other'];
+const CATS=['Fruits','Vegetables','Meat & Fish','Dairy & Eggs','Bread','Frozen','Pantry','Snacks & Nuts','Spices','Supplements','Household','Other'];
 const FRUITS=['bananas','apples','oranges','clementines','lemons','limes','avocados','grapes','strawberries','blueberries','blackberries','raspberries','mango','pineapple','pears','peaches','melon','watermelon','kiwis','plums','cherries','figs','pomegranates','papaya','grapefruit','cantaloupe','honeydew','nectarines','apricots','tangerines','mandarins','persimmons','guava','passion fruit','dragon fruit','coconut'];
 const GENERIC=['spices','spice','produce','vegetables','fruit','fresh fruit','berries','herbs','zuchini'];
 const CG0={};
@@ -459,6 +459,7 @@ const CG0={};
  ['Pantry','flour kimchi pickles sauerkraut ketchup mustard coffee rice|black beans|canned beans|tomato sauce|olive oil|avocado oil|protein pasta|balsamic vinegar|white vinegar|soy sauce'],
  ['Snacks & Nuts','chocolate walnuts pistachios almonds|aussie bites|aussi bites|pita chips|tortilla chips|chocolate chips|cocoa powder'],
  ['Spices','spices'],
+ ['Supplements','collagen vitamins magnesium creatine electrolytes|fish oil|vitamin d|multivitamin'],
  ['Household','bleach|trash bags|laundry stuff|paper towels|toilet paper']
 ].forEach(([c,list])=>list.split('|').forEach((grp,i)=>(i===0?grp.split(' '):[grp]).forEach(n=>CG0[norm(n)]=c)));
 function catOf(k,name){
@@ -563,7 +564,7 @@ const EMO={};
  'black bean🫘 canned bean🥫 tomato sauce🥫 olive oil🫒 avocado oil🥑 protein pasta🍝 balsamic vinegar🍶 white vinegar🍶 soy sauce🍶 ketchup🍅 mustard🌭 pickle🥒 sauerkraut🥬 kimchi🌶️ coffee☕ rice🍚 '+
  'chocolate🍫 chocolate chip🍫 cocoa powder🍫 walnut🌰 pistachio🥜 almond🥜 pita chip🥨 tortilla chip🌮 aussie bite🍪 bleach🧴 trash bag🗑️ laundry stuff🧺 paper towel🧻 toilet paper🧻')
  .replace(/([a-z ]+?)(\p{Extended_Pictographic}[‍️\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{1F7E0}-\u{1F7EB}]*|[\u{1F7E0}-\u{1F7EB}])\s*/gu,(_,n,e)=>{EMO[n.trim()]=e;return ''});
-const CEMO={'Fruits':'🍎','Vegetables':'🥕','Meat & Fish':'🥩','Dairy & Eggs':'🥛','Bread':'🍞','Frozen':'🧊','Pantry':'🥫','Snacks & Nuts':'🥜','Spices':'🧂','Household':'🧻','Other':'🛒'};
+const CEMO={'Fruits':'🍎','Vegetables':'🥕','Meat & Fish':'🥩','Dairy & Eggs':'🥛','Bread':'🍞','Frozen':'🧊','Pantry':'🥫','Snacks & Nuts':'🥜','Spices':'🧂','Supplements':'💊','Household':'🧻','Other':'🛒'};
 const emo=x=>EMO[x.k]||(/^frozen /.test(x.k)?'🧊':CEMO[x.c]||'🛒');
 let pcat=0;
 const onList=x=>st.needs.some(n=>!n.got&&(norm(n.name)===x.k||(()=>{const m=match(n.name);return m&&m.k!=='produce'&&m.k===x.k})()));
