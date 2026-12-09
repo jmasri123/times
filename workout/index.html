@@ -353,7 +353,7 @@ function sessionView(){
     {const n=bubbles(e,c.burpees);e.done=e.done.map(d=>d.length===n?d:d.length===n+1?d.slice(0,n):Array(n).fill(d.every(Boolean)))}
     const sd=e.done.map(d=>setDone(e,d));const all=sd.length&&sd.every(Boolean);
     h+=`<div class="card ex ${all?'alld':''}"><div class="exh"><div><b>${esc(e.name)}</b>${e.leg?' <span class="tag bad">knee test</span>':''}</div><span class="mut">${sd.filter(Boolean).length}/${e.sets}</span></div>
-    <div class="meta">${e.load?'<b>'+e.load+' '+esc(e.unit)+'</b> · ':''}<b>${e.kind==='count'?e.sets+' '+(e.rl||'set')+(e.sets>1?'s':''):e.sets+'×'+(e.kind==='time'?e.secs+'s':e.reps)}</b>${e.note?' · '+esc(e.note):''}</div>`;
+    ${e.load||e.note?`<div class="meta">${e.load?'<b>'+e.load+' '+esc(e.unit)+'</b>':''}${e.note?(e.load?' · ':'')+esc(e.note):''}</div>`:''}`;
     if(editMode){
       h+=`<div class="edrow">${stepper('Sets',ei,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',ei,'secs',e.secs):e.kind==='reps'?stepper('Reps',ei,'reps',e.reps):''}${e.load||e.unit?stepper('Load '+esc(e.unit),ei,'load',e.load):''}<button class="ghost" data-act="sides" data-i="${ei}">${isSides(e)?'L/R split: on':'L/R split: off'}</button><button class="x" data-act="rm" data-i="${ei}">Remove</button></div>`;
     }
