@@ -448,6 +448,7 @@ function hereSheet(){
 $('#here').onclick=hereSheet;
 
 // ---------- items page ----------
+function centerPill(on){if(!on)return;const r=on.parentElement;r.scrollLeft=on.offsetLeft-r.offsetLeft-(r.clientWidth-on.offsetWidth)/2}
 let ifl=null; // store filter
 // ---------- categories (Items page) ----------
 const CATS=['Fruits','Vegetables','Meat & Fish','Dairy & Eggs','Bread','Frozen','Pantry','Snacks & Nuts','Spices','Supplements','Household','Other'];
@@ -500,7 +501,7 @@ function renderItems(){
   ${ifl?`<form id="iadd"><input placeholder="Add to ${S[ifl]}…" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`:''}
   ${(ifl?CATS.filter(c=>list.some(y=>y.c===c)):CATS.filter(c=>c!=='Other'||list.some(y=>y.c===c))).map((c,ci)=>{const z=ci%2?' alt':'',rows=list.filter(y=>y.c===c),open=st.open&&st.open[c];
     return `<button class="cat${z}${open?' on':''}" data-cat="${c}"><span>${c}</span><i>${rows.length}</i></button>`+(open?rows.map(x=>`<button class="ir${z}" data-k="${x.k}"><span>${esc(x.n)}</span><span class="ex">${modeOf(x.stores)==='ex'?sn(x.stores[0]):''}</span><span>${modeOf(x.stores)==='any'?'Any store':modeOf(x.stores)==='or'?orText(x.stores):''}</span></button>`).join('')+(rows.length?'':`<button class="ir${z}" data-addc="${c}" style="display:block;color:var(--ac);font-weight:600">+ Add a ${c.toLowerCase()} product</button>`):'')}).join('')}`;
-  const on=$('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
+  centerPill($('#iv .pills .on'));
   const f=$('#iadd');if(f)f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value;
     parse(v).forEach(n=>{const k=norm(n),m=match(n),cur0=(m?m.stores:[]).filter(s=>s!==ifl);const c=catOf(k,n);st.cat[k]=[...cur0,ifl];if(!st.nm[k])st.nm[k]=cap(n);if(c!=='Other'){st.cg=st.cg||{};st.cg[k]=c}});
     save();renderItems();setTimeout(()=>{const i=$('#iadd input');i&&i.focus()},50)};
@@ -531,7 +532,7 @@ function addProduct(c0){
   const guess=()=>name.trim()?catOf(norm(name),name):'Other';
   const draw=()=>{const c=cg||guess();box.innerHTML=`<h2>Add product</h2><input class="pname" placeholder="Product name" value="${esc(name)}" autocomplete="off" style="width:100%;font:17px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 12px;margin:8px 0 4px;outline:none"><div class="pills wrap" style="margin-top:6px">${CATS.map(k=>`<button data-c="${k}" class="${c===k?'on':''}">${k}</button>`).join('')}</div>${ch.html()}<div class="acts"><button class="del">Cancel</button><button class="ok">Save</button></div>`;
     const i=box.querySelector('.pname');i.oninput=()=>{name=i.value;const g=guess();box.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',(cg||g)===b.dataset.c))};
-    const on=box.querySelector('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'})};
+  };
   draw();$('#sheet').classList.add('on');setTimeout(()=>{const i=box.querySelector('.pname');i&&i.focus()},50);
   const close=()=>{$('#sheet').classList.remove('on');renderItems()};
   box.onclick=e=>{
@@ -581,7 +582,7 @@ function renderPick(){
   <div class="pills">${cats.map((k,i)=>`<button data-pc="${i}" class="${i===pcat?'on':''}">${k}</button>`).join('')}</div>
   <div class="grid">${list.map(x=>`<button class="tile${onList(x)?' on':''}" data-pk="${x.k}"><i>${emo(x)}</i>${esc(x.n)}</button>`).join('')}</div>
   <div class="pbar">${pcat>0?`<button data-pc="${pcat-1}">‹ ${cats[pcat-1]}</button>`:''}${pcat<cats.length-1?`<button data-pc="${pcat+1}">${cats[pcat+1]} ›</button>`:''}<button class="ok">Done</button></div>`;
-  const on=$('#pv .pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
+  centerPill($('#pv .pills .on'));
 }
 $('#browse').onclick=()=>{pcat=0;document.body.classList.add('pick');renderPick();scrollTo(0,0)};
 $('#pv').onclick=e=>{
