@@ -227,13 +227,13 @@ function pickLeg(){
 }
 function kneePending(){
   const t=today();
-  const s=S.sessions.filter(s=>!s.seed&&s.cat!=='walk'&&s.date<t&&s.knee==null&&!s.kneeSkip).sort((a,b)=>a.date<b.date?1:-1)[0];
+  const s=S.sessions.filter(s=>!s.seed&&s.cat!=='walk'&&s.cat!=='burpee'&&s.date<t&&s.knee==null&&!s.kneeSkip).sort((a,b)=>a.date<b.date?1:-1)[0];
   if(!s)return null;const age=(new Date(t)-new Date(s.date))/864e5;return age<=3?s:null;
 }
 
 /* ---------- rotation & fitting ---------- */
 const sts=x=>+(String(x.id).match(/\d{10,}/)||[0])[0];
-const hist=()=>S.sessions.filter(s=>s.cat!=='walk').slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:sts(a)-sts(b));
+const hist=()=>S.sessions.filter(s=>s.cat!=='walk'&&s.cat!=='burpee').slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:sts(a)-sts(b));
 function lastOf(pred){const h=hist();for(let i=h.length-1;i>=0;i--)if(pred(h[i]))return h[i];return null}
 function nextCat(){
   const last=lastOf(()=>true);if(!last)return 'hiit';
@@ -308,7 +308,8 @@ function homeView(){
     <div class="chips"><button class="chip" data-act="knee" data-v="0">No pain</button><button class="chip" data-act="knee" data-v="1">A little</button><button class="chip" data-act="knee" data-v="2">Hurts</button><button class="chip" data-act="knee" data-v="-1">Skip</button></div></div>`}
   const fm=m=>m<60?m+' min':Math.floor(m/60)+'h'+(m%60?pad(m%60):'');
   if(step===1){
-    return h+`<h1>Where are you?</h1>${Object.entries(GYMS).map(([g,l])=>`<button class="choice ${S.gym===g?'on':''}" data-act="gym" data-v="${g}">${l}</button>`).join('')}`;
+    return h+`<h1>Where are you?</h1>${Object.entries(GYMS).map(([g,l])=>`<button class="choice ${S.gym===g?'on':''}" data-act="gym" data-v="${g}">${l}</button>`).join('')}
+    <button class="choice" style="font-size:20px;padding:18px 0;border-style:dashed" data-act="burpeeonly">Just burpees <span class="mut" style="font-weight:400">· anywhere, anytime</span></button>`;
   }
   if(step===2){
     return h+`<h1>How much time do you have?</h1><div class="mut" style="margin:-4px 2px 12px">${GYMS[S.gym]} · <button class="lnk" data-act="step" data-v="1">change</button></div>
@@ -348,8 +349,9 @@ function bubbles(e,burpees){return (isSides(e)?2:e.kind==='reps'?e.reps:1)+(burp
 function sessionView(){
   const c=S.cur;
   let h=`<div class="sh"><div class="row"><button class="ghost" data-act="home">‹ Home</button><span id="clock"></span><div class="row"><button class="ghost" data-act="edit">${editMode?'Done':'Edit'}</button><button class="ghost" style="background:var(--ac);color:#fff;border-color:var(--ac)" data-act="finish">Finish</button></div></div>
-  <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:19px">${esc(c.name)}</b> <span class="mut">${GYMS[c.gym]}</span>
-  <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${burpeeTotal(c)} B · −10</button>`:''}${bRun?'':`<button data-act="bstart" class="bplus">▶ ${c.bper||10} burpees</button>`}</span></div></div>`;
+  <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:19px">${esc(c.name)}</b> <span class="mut">${GYMS[c.gym]||''}</span>
+  <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${c.cat==='burpee'?'Undo −10':burpeeTotal(c)+' B · −10'}</button>`:''}${bRun||c.cat==='burpee'?'':`<button data-act="bstart" class="bplus">▶ ${c.bper||10} burpees</button>`}</span></div></div>`;
+  if(c.cat==='burpee')h+=`<div class="card" style="text-align:center;padding:28px 12px"><div style="font-size:64px;font-weight:800;line-height:1">${burpeeTotal(c)}</div><div class="mut" style="font-size:17px;margin-bottom:18px">burpees · ${c.bsets||0} round${c.bsets===1?'':'s'}</div>${bRun?'':`<button class="big" style="font-size:22px;padding:20px" data-act="bstart">▶ Start ${c.bper||10} burpees</button>`}</div>`;
   c.exs.forEach((e,ei)=>{
     {const n=bubbles(e,c.burpees);e.done=e.done.map(d=>d.length===n?d:d.length===n+1?d.slice(0,n):Array(n).fill(d.every(Boolean)))}
     const sd=e.done.map(d=>setDone(e,d));const all=sd.length&&sd.every(Boolean);
@@ -383,7 +385,7 @@ function historyView(){
   let h=`<div class="card"><b>Knee lab</b><div class="mut" style="margin:2px 0 6px">One leg exercise per Core session; the next day you rate your knee. Two painful days = culprit (taken out of the rotation).</div><table>${Object.values(st).map(x=>`<tr><td>${esc(x.name)}</td><td>${x.status==='culprit'?'<span class="tag bad">culprit</span>':x.status==='suspect'?'<span class="tag bad">suspect '+x.pain+'/'+x.tests+'</span>':x.status==='clear'?'<span class="tag">clear '+x.tests+'×</span>':'<span class="mut">not tested</span>'}</td></tr>`).join('')}</table></div>`;
   const s=S.sessions.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   h+=`<div class="card">${s.map(x=>{const k=x.knee==null?'':x.knee>0?' · <span class="tag bad">knee '+(x.knee>1?'hurt':'a little')+'</span>':' · knee ok';
-    const sets=x.sets?x.sets.reduce((a,e)=>a+e.done,0)+'/'+x.sets.reduce((a,e)=>a+e.planned,0)+' sets':'';
+    const sets=x.sets&&x.sets.length?x.sets.reduce((a,e)=>a+e.done,0)+'/'+x.sets.reduce((a,e)=>a+e.planned,0)+' sets':'';
     return `<div class="hist"><div><b>${esc(x.name)}</b> <span class="mut">${GYMS[x.gym]||''}</span><div class="mut">${dayLabel(x.date)}${x.dur?' · '+x.dur+' min':''}${sets?' · '+sets:''}${x.burpees!=null?' · '+x.burpees+' burpees':''}${k}</div></div><button class="x" data-act="del" data-v="${x.id}">${delArm===x.id?'Delete?':'×'}</button></div>`}).join('')||'<div class="mut">No sessions yet.</div>'}</div>
   <div class="card"><b>Burpee song</b><div class="mut" style="margin:2px 0 8px">Plays (on repeat) when you start burpees, stops when you tap Done.</div>
   <div class="row" style="justify-content:space-between"><span>${S.song?esc(S.songName||'Recording'):'<span class="mut">None</span>'}</span><label class="ghost">${S.song?'Change':'Choose'}<input type="file" id="songfile" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden></label></div></div>
@@ -437,7 +439,7 @@ setInterval(()=>{if(view==='session')tick()},500);
 function finishDialog(){
   const c=S.cur,mins=Math.max(1,Math.round((Date.now()-c.start)/60000));
   const done=c.exs.reduce((a,e)=>a+e.done.filter(d=>setDone(e,d)).length,0),tot=c.exs.reduce((a,e)=>a+e.sets,0);
-  dlg(`<h3>How long did it take?</h3><div class="row" style="margin-bottom:10px"><input type="number" id="dur" value="${mins}" style="width:90px;font-size:20px"> <span>min</span> <span class="mut">· ${done}/${tot} sets${c.bsets?' · <b style="color:var(--fg)">'+burpeeTotal(c)+' burpees</b>':''}</span></div>
+  dlg(`<h3>How long did it take?</h3><div class="row" style="margin-bottom:10px"><input type="number" id="dur" value="${mins}" style="width:90px;font-size:20px"> <span>min</span> <span class="mut">${tot?'· '+done+'/'+tot+' sets':''}${c.bsets?' · <b style="color:var(--fg)">'+burpeeTotal(c)+' burpees</b>':''}</span></div>
   ${c.edited?`<label class="row" style="margin-bottom:12px"><input type="checkbox" id="keep"> Keep my exercise changes for next time</label>`:''}
   <button class="big" data-act="save">Save workout</button>
   <div class="row" style="justify-content:space-between;margin-top:10px"><button class="ghost" data-act="close">Keep going</button><button class="ghost x" data-act="discard">Discard workout</button></div>`);
@@ -483,7 +485,7 @@ function dlg(h){const d=$('#dlg');d.innerHTML=`<div class="card">${h}</div>`;d.h
 function closeDlg(){$('#dlg').hidden=true;$('#dlg').innerHTML=''}
 
 /* ---------- burpee song (audio recording kept on this phone) ---------- */
-let bRun=0,ytReady=false;const audio=new Audio();audio.loop=true;audio.preload='auto';
+let bRun=0,ytReady=false,songAsked=0;const audio=new Audio();audio.loop=true;audio.preload='auto';
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('workout',1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function songSave(file){const db=await idb();await new Promise((ok,no)=>{const t=db.transaction('files','readwrite');t.objectStore('files').put(file,'song');t.oncomplete=ok;t.onerror=()=>no(t.error)});S.songName=file.name;S.song=true;save();ytLoad()}
 function ytLoad(){if(!S.song)return;idb().then(db=>{const r=db.transaction('files').objectStore('files').get('song');r.onsuccess=()=>{if(r.result){if(audio.src)URL.revokeObjectURL(audio.src);audio.src=URL.createObjectURL(r.result);ytReady=true}}}).catch(()=>{})}
@@ -510,6 +512,8 @@ document.addEventListener('click',ev=>{
     case 'start':if(S.cur&&!confirm('Discard the workout in progress?'))return;startSession(v);break;
     case 'resume':view='session';render();break;
     case 'home':view='home';render();break;
+    case 'burpeeonly':if(S.cur&&!confirm('Discard the workout in progress?'))return;
+      S.cur={wid:'burpees',name:'Burpees',cat:'burpee',gym:'',burpees:0,bper:10,bsets:0,start:Date.now(),edited:false,exs:[]};editMode=false;view='session';save();render();break;
     case 'walk':{const P=plans();S.sessions.push({id:'s'+Date.now(),date:today(),wid:'walk',name:'Walk',cat:'walk',gym:'',dur:P.walkMin});save();render();toast('Walk logged');break}
     case 'knee':{const k=kneePending();if(k){if(+v<0)k.kneeSkip=1;else k.knee=+v;save();render()}break}
     case 'rep':{const e=c.exs[i];const isB=c.burpees&&!e.warm&&+b.dataset.r===e.done[s].length-1;
@@ -518,7 +522,7 @@ document.addEventListener('click',ev=>{
     case 'side':{const e=c.exs[i],d=e.done[s],j=+v;d[j]=!d[j];
       if(hasB(e)&&!setDone(e,d))d[d.length-1]=null;save();render();break}
     case 'bur':{const e=c.exs[i],d=e.done[s];if(!setDone(e,d))break;const k=d.length-1;d[k]=d[k]===true?false:true;save();render();break}
-    case 'bstart':if(!S.song){songDialog();break}bRun=Date.now();ytPlay();render();break;
+    case 'bstart':if(!S.song&&!songAsked){songAsked=1;songDialog();break}bRun=Date.now();ytPlay();render();break;
     case 'bend':ytStop();bRun=0;c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
     case 'bcancel':ytStop();bRun=0;render();break;
     case 'nosong':closeDlg();bRun=Date.now();render();break;
