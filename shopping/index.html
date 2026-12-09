@@ -76,9 +76,12 @@ body.store #sv{display:block}body.store #home{display:none}
 .pills{display:flex;gap:6px;overflow-x:auto;margin:0 -12px 10px;padding:0 12px 4px;scrollbar-width:none}
 .pills button{flex:none;padding:8px 13px;border-radius:99px;border:1px solid var(--bd);font-size:15px;background:var(--card)}
 .pills button.on{background:var(--ac);border-color:var(--ac);color:#fff}
-.ir{display:grid;grid-template-columns:1fr 1.3fr;gap:10px;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid var(--bd);font-size:16px}
-.ir span:last-child{color:var(--mut);font-size:14px}
+.ir,.ih{display:grid;grid-template-columns:1.15fr .85fr 1.2fr;gap:10px;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid var(--bd);font-size:16px}
+.ir span:last-child{color:var(--fg);font-size:14px}
 .ir b{color:var(--ac);font-weight:600}
+.ir .ex{color:#9a7a00;font-weight:600}@media (prefers-color-scheme:dark){.ir .ex{color:#e5c54a}}
+.ih{gap:10px;padding:4px 4px 6px;font:700 11px system-ui;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--bd)}
+.seg{display:flex;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:3px;margin:10px 0 8px}.seg button{flex:1;padding:9px 4px;border-radius:9px;font-size:15px}.seg button.on{background:var(--ac);color:#fff;font-weight:600}
 #iadd{display:flex;gap:6px;margin-bottom:10px}#iadd input{flex:1;min-width:0;font:16px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;outline:none}#iadd button{padding:0 16px;border-radius:12px;background:var(--ac);color:#fff;font-weight:600}
 .sh{display:flex;align-items:center;gap:8px;margin:2px 0 12px}
 .sh h1{margin:0;flex:1}
@@ -250,7 +253,7 @@ function plan(){
   for(let m=0;m<1<<drv.length;m++){
     const T=new Set(drv.filter((_,i)=>m>>i&1));T.add('AZ');
     const c={};let cov=0,pref=0;
-    const at=items.map(x=>{const i=x.stores.findIndex(o=>T.has(o));if(i<0)return null;cov++;const sib={CW:'CB',CB:'CW'}[x.stores[i]],j=sib?x.stores.indexOf(sib):-1;pref+=j>=0?Math.min(i,j):i;c[x.stores[i]]=(c[x.stores[i]]||0)+1;return x.stores[i]});
+    const at=items.map(x=>{const i=x.stores.findIndex(o=>T.has(o));if(i<0)return null;cov++;c[x.stores[i]]=(c[x.stores[i]]||0)+1;return x.stores[i]});
     if([...T].some(t=>t!=='AZ'&&(c[t]||0)<MIN))continue;
     const sc=[cov,-(T.size),-pref];
     if(!best||sc[0]>best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]>best.sc[1]||(sc[1]===best.sc[1]&&sc[2]>best.sc[2]))))best={sc,at};
@@ -396,16 +399,33 @@ function nextUnknown(){
   const it=queue.shift();if(it&&st.needs.includes(it))editSheet(it,true);
 }
 
+// ---------- store choice: exclusive / buy from (or) / any store ----------
+const PHYS=['CW','CB','SP','AL','WM','AP'];
+const modeOf=ss=>!ss.length?'ex':PHYS.every(s=>ss.includes(s))?'any':ss.length===1?'ex':'or';
+const SH={CW:'Costco WH',CB:'Costco BC'};const sn=s=>SH[s]||S[s];
+const orText=ss=>ss.map(sn).join(' or ');
+function storeChooser(st0){ // returns {html(), click(e)->bool, value()}
+  let mode=modeOf(st0),sel=mode==='any'?[]:[...st0];
+  return {
+    html:()=>`<div class="seg">${[['ex','Exclusive'],['or','Buy from'],['any','Any store']].map(([m,l])=>`<button data-m="${m}" class="${mode===m?'on':''}">${l}</button>`).join('')}</div>`+
+      (mode==='any'?`<p>Any store you happen to be in.</p>`:`<p>${mode==='ex'?'Pick the one store.':'Pick every store that carries it. No preference.'}</p><div class="stores">${ORDER.map(s=>`<button data-t="${s}" class="${sel.includes(s)?'on':''}">${S[s]}</button>`).join('')}</div>`),
+    click:e=>{
+      const m=e.target.closest('[data-m]');if(m){mode=m.dataset.m;if(mode==='ex')sel=sel.slice(0,1);return true}
+      const t=e.target.closest('[data-t]');if(!t)return false;const s0=t.dataset.t;
+      if(mode==='ex')sel=[s0];else sel=sel.includes(s0)?sel.filter(x=>x!==s0):[...sel,s0];
+      if(mode==='or'&&sel.length===1){} return true},
+    value:()=>mode==='any'?PHYS.slice():sel.slice()
+  };
+}
 // ---------- sheet ----------
 function editSheet(it,isNew){
-  let sel=[...storesOf(it)];
+  const ch=storeChooser(storesOf(it));
   const box=$('#sheet>div');
-  const draw=()=>{box.innerHTML=`<h2>${isNew?'Where do you buy '+esc(it.name.toLowerCase())+'?':esc(it.name)}</h2><p>Tap stores in order of preference. Remembered for next time.</p><div class="stores">${ORDER.map(s=>{const i=sel.indexOf(s);return `<button data-t="${s}" class="${i>=0?'on':''}">${S[s]}${i>=0?`<em>${i+1}</em>`:''}</button>`}).join('')}</div><div class="acts"><button class="del">Remove</button><button class="ok">Save</button></div>`};
+  const draw=()=>{box.innerHTML=`<h2>${isNew?'Where do you buy '+esc(it.name.toLowerCase())+'?':esc(it.name)}</h2>${ch.html()}<div class="acts"><button class="del">Remove</button><button class="ok">Save</button></div>`};
   draw();$('#sheet').classList.add('on');
   box.onclick=e=>{
-    const t=e.target.closest('[data-t]');
-    if(t){const s=t.dataset.t,i=sel.indexOf(s);i>=0?sel.splice(i,1):sel.push(s);draw();return}
-    if(e.target.closest('.ok')){if(sel.length){const k=norm(it.name);st.cat[k]=sel;if(!st.nm[k])st.nm[k]=it.name;save()}close()}
+    if(ch.click(e)){draw();return}
+    if(e.target.closest('.ok')){const sel=ch.value();if(sel.length){const k=norm(it.name);st.cat[k]=sel;if(!st.nm[k])st.nm[k]=it.name;save()}close()}
     if(e.target.closest('.del')){st.needs=st.needs.filter(x=>x!==it);save();close()}
   };
   const close=()=>{$('#sheet').classList.remove('on');render();setTimeout(nextUnknown,250)};
@@ -468,23 +488,23 @@ function renderItems(){
   const list=catalog().filter(x=>!ifl||x.stores.includes(ifl));
   $('#iv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Items</h1></div>
   <div class="pills"><button data-f="" class="${ifl?'':'on'}">All</button>${ORDER.map(s=>`<button data-f="${s}" class="${ifl===s?'on':''}">${S[s]}</button>`).join('')}</div>
+  <div class="ih"><span>Product</span><span>Exclusive to</span><span>Buy from</span></div>
   ${ifl?`<form id="iadd"><input placeholder="Add to ${S[ifl]}…" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`:''}
-  ${list.map((x,i)=>(i===0||list[i-1].c!==x.c?`<button class="cat${st.open&&st.open[x.c]?' on':''}" data-cat="${x.c}"><span>${x.c}</span><i>${list.filter(y=>y.c===x.c).length}</i></button>`:'')+(st.open&&st.open[x.c]?'':'<!--')+`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span>${x.stores.map((s,i)=>!i||(i===1&&['CW','CB'].includes(s)&&['CW','CB'].includes(x.stores[0]))?`<b>${S[s]}</b>`:S[s]).join(' · ')}</span></button>`+(st.open&&st.open[x.c]?'':'-->')).join('')}`;
+  ${list.map((x,i)=>(i===0||list[i-1].c!==x.c?`<button class="cat${st.open&&st.open[x.c]?' on':''}" data-cat="${x.c}"><span>${x.c}</span><i>${list.filter(y=>y.c===x.c).length}</i></button>`:'')+(st.open&&st.open[x.c]?'':'<!--')+`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span class="ex">${modeOf(x.stores)==='ex'?sn(x.stores[0]):''}</span><span>${modeOf(x.stores)==='any'?'Any store':modeOf(x.stores)==='or'?orText(x.stores):''}</span></button>`+(st.open&&st.open[x.c]?'':'-->')).join('')}`;
   const on=$('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
   const f=$('#iadd');if(f)f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value;
-    parse(v).forEach(n=>{const k=norm(n),m=match(n),cur0=(m?m.stores:[]).filter(s=>s!==ifl);const c=catOf(k,n);st.cat[k]=[ifl,...cur0];if(!st.nm[k])st.nm[k]=cap(n);if(c!=='Other'){st.cg=st.cg||{};st.cg[k]=c}});
+    parse(v).forEach(n=>{const k=norm(n),m=match(n),cur0=(m?m.stores:[]).filter(s=>s!==ifl);const c=catOf(k,n);st.cat[k]=[...cur0,ifl];if(!st.nm[k])st.nm[k]=cap(n);if(c!=='Other'){st.cg=st.cg||{};st.cg[k]=c}});
     save();renderItems();setTimeout(()=>{const i=$('#iadd input');i&&i.focus()},50)};
 }
 function catSheet(x){
-  let sel=[...x.stores],cg=null;const box=$('#sheet>div');
-  const draw=()=>{box.innerHTML=`<h2>${esc(x.n)}</h2><div class="pills" style="margin-top:6px">${CATS.map(c=>`<button data-c="${c}" class="${(cg||x.c)===c?'on':''}">${c}</button>`).join('')}</div><p>Tap stores in order of preference.</p><div class="stores">${ORDER.map(s=>{const i=sel.indexOf(s);return `<button data-t="${s}" class="${i>=0?'on':''}">${S[s]}${i>=0?`<em>${i+1}</em>`:''}</button>`}).join('')}</div><div class="acts"><button class="del">Delete item</button><button class="ok">Save</button></div>`};
+  let cg=null;const ch=storeChooser(x.stores);const box=$('#sheet>div');
+  const draw=()=>{box.innerHTML=`<h2>${esc(x.n)}</h2><div class="pills" style="margin-top:6px">${CATS.map(c=>`<button data-c="${c}" class="${(cg||x.c)===c?'on':''}">${c}</button>`).join('')}</div>${ch.html()}<div class="acts"><button class="del">Delete item</button><button class="ok">Save</button></div>`};
   draw();$('#sheet').classList.add('on');
   const close=()=>{$('#sheet').classList.remove('on');renderItems()};
   box.onclick=e=>{
-    const t=e.target.closest('[data-t]');
     const cc=e.target.closest('[data-c]');if(cc){cg=cc.dataset.c;draw();return}
-    if(t){const s=t.dataset.t,i=sel.indexOf(s);i>=0?sel.splice(i,1):sel.push(s);draw();return}
-    if(e.target.closest('.ok')){if(sel.length){st.cat[x.k]=sel;if(!st.nm[x.k])st.nm[x.k]=x.n}if(cg){st.cg=st.cg||{};st.cg[x.k]=cg}save();close()}
+    if(ch.click(e)){draw();return}
+    if(e.target.closest('.ok')){const sel=ch.value();if(sel.length){st.cat[x.k]=sel;if(!st.nm[x.k])st.nm[x.k]=x.n}if(cg){st.cg=st.cg||{};st.cg[x.k]=cg}save();close()}
     if(e.target.closest('.del')){st.cat[x.k]=[];save();close()}
   };
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
