@@ -49,6 +49,8 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.cat.alt,.ir.alt{background:#efe9dc}@media (prefers-color-scheme:dark){.cat.alt,.ir.alt{background:#262520}}
+.cat,.ir{padding-left:8px;padding-right:8px}
 .cat{display:flex;align-items:center;gap:8px;width:100%;padding:14px 4px 10px;border-bottom:1px solid var(--bd);font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .cat i{font-style:normal;font-weight:600;margin-left:auto}
 .cat:after{content:'';width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px}
@@ -496,7 +498,7 @@ function renderItems(){
   <div class="pills"><button data-f="" class="${ifl?'':'on'}">All</button>${ORDER.map(s=>`<button data-f="${s}" class="${ifl===s?'on':''}">${S[s]}</button>`).join('')}</div>
   <div class="ih"><span>Product</span><span>Exclusive to</span><span>Buy from</span></div>
   ${ifl?`<form id="iadd"><input placeholder="Add to ${S[ifl]}…" autocomplete="off" enterkeyhint="done"><button>Add</button></form>`:''}
-  ${list.map((x,i)=>(i===0||list[i-1].c!==x.c?`<button class="cat${st.open&&st.open[x.c]?' on':''}" data-cat="${x.c}"><span>${x.c}</span><i>${list.filter(y=>y.c===x.c).length}</i></button>`:'')+(st.open&&st.open[x.c]?'':'<!--')+`<button class="ir" data-k="${x.k}"><span>${esc(x.n)}</span><span class="ex">${modeOf(x.stores)==='ex'?sn(x.stores[0]):''}</span><span>${modeOf(x.stores)==='any'?'Any store':modeOf(x.stores)==='or'?orText(x.stores):''}</span></button>`+(st.open&&st.open[x.c]?'':'-->')).join('')}`;
+  ${(()=>{const ci=[...new Set(list.map(y=>y.c))];return list.map((x,i)=>{const z=ci.indexOf(x.c)%2?' alt':'';return (i===0||list[i-1].c!==x.c?`<button class="cat${z}${st.open&&st.open[x.c]?' on':''}" data-cat="${x.c}"><span>${x.c}</span><i>${list.filter(y=>y.c===x.c).length}</i></button>`:'')+(st.open&&st.open[x.c]?'':'<!--')+`<button class="ir${z}" data-k="${x.k}"><span>${esc(x.n)}</span><span class="ex">${modeOf(x.stores)==='ex'?sn(x.stores[0]):''}</span><span>${modeOf(x.stores)==='any'?'Any store':modeOf(x.stores)==='or'?orText(x.stores):''}</span></button>`+(st.open&&st.open[x.c]?'':'-->')}).join('')})()}`;
   const on=$('.pills .on');on&&on.scrollIntoView({inline:'center',block:'nearest'});
   const f=$('#iadd');if(f)f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('input').value;
     parse(v).forEach(n=>{const k=norm(n),m=match(n),cur0=(m?m.stores:[]).filter(s=>s!==ifl);const c=catOf(k,n);st.cat[k]=[...cur0,ifl];if(!st.nm[k])st.nm[k]=cap(n);if(c!=='Other'){st.cg=st.cg||{};st.cg[k]=c}});
