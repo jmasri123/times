@@ -131,7 +131,7 @@ const WARM=()=>E('kbw','KB Swings warm-up',3,10,40,{note:'2-hand',warm:true});
 function seedTemplates(){
   const sled=(id,n,s,l,rl)=>E(id,n,s,1,l,{step:10,kind:'count',rl});
   return [
-  {id:'power',name:'Power',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),E('cp','Clean & Press',3,10,40),E('box','Box Jumps',5,10,60,{unit:'cm',note:'min 60 · max 86 cm'}),E('lmsq','Landmine Squats',5,5,45),E('lmsw','Landmine Swings',5,5,15)]},
+  {id:'power',name:'Power',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),E('cp','Clean & Press',3,10,40),E('box','Box Jumps',5,10,60,{unit:'cm',note:'min 60 · max 86 cm'}),E('lmsq','Landmine Squats',5,5,45,{pair:'lm'}),E('lmsw','Landmine Swings',5,10,20,{pair:'lm'})]},
   {id:'cf_ymca',name:'CrossFit',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',2,135,'run'),sled('spw','Sled Push Walk',1,180,'walk'),sled('slw','Sled Pull Walk',1,180,'walk'),E('slam','Ball Slams',2,1,25,{kind:'count',rl:'lap',note:'walk & slam, back and forth'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
   {id:'cf_altis',name:'CrossFit',cat:'hiit',gyms:['altis'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',4,135,'run'),sled('spw','Sled Push Walk',2,180,'walk'),sled('slw','Sled Pull Walk',2,180,'walk'),E('ski','Ski',3,1,0,{kind:'time',secs:60,unit:''}),E('slam','Ball Slams',2,1,25,{kind:'count',rl:'lap',note:'walk & slam, back and forth'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
   {id:'upper',name:'Upper Body',cat:'strength',gyms:['ymca','altis'],ex:[E('bench','Bench Press',5,5,55),E('ohp','Overhead Press',5,5,45),E('rowu','Back Row Up',5,5,50),E('rowd','Back Row Down',5,5,50),E('bi','Biceps',5,5,35),E('tri','Triceps Push-down',5,5,80)]},
@@ -178,6 +178,11 @@ function load(){
   if(S.v<8){const mv=list=>{const bi=list.findIndex(e=>e.id==='box'),ci=list.findIndex(e=>e.id==='cp');
       if(bi>=0){list[bi].reps=10;if(ci>=0&&bi!==ci+1){const [b]=list.splice(bi,1);list.splice(list.findIndex(e=>e.id==='cp')+1,0,b)}}};
     const P=T('power');if(P)mv(P.ex);if(S.cur&&S.cur.wid==='power')mv(S.cur.exs);S.v=8;save()}
+  if(S.v<9){const fix=list=>{for(const e of list){if(e.id==='lmsq'||e.id==='lmsw')e.pair='lm';if(e.id==='lmsw'){e.reps=10;e.load=20}}};
+    const P=T('power');if(P)fix(P.ex);
+    if(S.cur&&S.cur.wid==='power'){fix(S.cur.exs);const pr=S.cur.exs.filter(e=>e.pair==='lm');const n=Math.max(...pr.map(e=>e.sets));
+      pr.forEach(e=>{e.sets=n;const k=(e.reps)+(S.cur.burpees&&!e.warm?1:0);while(e.done.length<n)e.done.push(Array(k).fill(false))})}
+    S.v=9;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
@@ -252,9 +257,12 @@ function fit(t,avail){
   let guard=200;
   while(est(t,exs)>avail&&guard--){
     const red=exs.filter(e=>e.sets>e.min);
-    if(red.length){red.sort((a,b)=>b.sets-a.sets||exs.indexOf(b)-exs.indexOf(a));red[0].sets--;continue}
+    if(red.length){red.sort((a,b)=>b.sets-a.sets||exs.indexOf(b)-exs.indexOf(a));const r=red[0];r.sets--;
+      if(r.pair)exs.forEach(x=>{if(x.pair===r.pair)x.sets=Math.max(x.min,Math.min(x.sets,r.sets))}); // paired moves keep the same sets
+      continue}
     const main=exs.filter(e=>!e.warm);if(main.length<=2)return null;
-    const drop=main.filter(e=>!e.leg).pop()||main.pop();dropped.push(drop.name);exs.splice(exs.indexOf(drop),1);
+    const drop=main.filter(e=>!e.leg).pop()||main.pop();
+    for(const d of drop.pair?exs.filter(x=>x.pair===drop.pair):[drop]){dropped.push(d.name);exs.splice(exs.indexOf(d),1)}
   }
   return {t,exs,est:est(t,exs),dropped};
 }
