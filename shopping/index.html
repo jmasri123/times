@@ -49,6 +49,7 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.lists{margin-top:-2px}.lists button span{opacity:.7;font-size:13px;margin-left:2px}
 .cat.alt,.ir.alt{background:#efe9dc}@media (prefers-color-scheme:dark){.cat.alt,.ir.alt{background:#262520}}
 .cat,.ir{padding-left:8px;padding-right:8px}
 .cat{display:flex;align-items:center;gap:8px;width:100%;padding:14px 4px 10px;border-bottom:1px solid var(--bd);font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
@@ -205,6 +206,8 @@ const PRESET=[{s:'CW',lat:28.4959,lng:-81.4238,r:500},{s:'CB',lat:28.404,lng:-81
 const KEY='shop.v1';
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 st=Object.assign({needs:[],cat:{},places:[],nm:{}},st||{});st.nm=st.nm||{};st.al=st.al||{};
+st.lists=st.lists||[{id:'home',name:'Home'}];st.cl=st.cl||'home';if(!st.lists.some(l=>l.id===st.cl))st.cl='home';
+const LID=x=>x.l||'home';const N=()=>st.needs.filter(x=>LID(x)===st.cl);
 if(!st.fix1){delete st.cat.red;delete st.nm.red;st.needs=st.needs.filter(x=>String(x.name).toLowerCase().trim()!=='red');for(const k of ['zuchini','aussi bite']){delete st.cat[k];delete st.nm[k];if(st.cg)delete st.cg[k]}st.fix1=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const $=s=>document.querySelector(s);
@@ -261,7 +264,7 @@ function segment(chunk){
 
 // ---------- plan ----------
 function plan(){
-  const items=st.needs.filter(it=>!it.got).map(it=>{const ss=storesOf(it);return {it,stores:it.pin&&ss.includes(it.pin)?[it.pin,...ss.filter(x=>x!==it.pin)]:it.pin?[it.pin,...ss]:ss}});
+  const items=N().filter(it=>!it.got).map(it=>{const ss=storesOf(it);return {it,stores:it.pin&&ss.includes(it.pin)?[it.pin,...ss.filter(x=>x!==it.pin)]:it.pin?[it.pin,...ss]:ss}});
   // try every combination of stores; keep the one that covers the most items with the fewest stops
   const drv=ORDER.filter(s=>s!=='AZ');let best=null;
   for(let m=0;m<1<<drv.length;m++){
@@ -354,21 +357,22 @@ const dur=m=>m<60?Math.round(m)+' min':Math.floor(m/60)+' h '+String(Math.round(
 // ---------- render ----------
 function render(){
   const {out}=plan();
-  if(!st.needs.length){$('#plan').innerHTML='<div class="empty">Nothing needed. Tap the field and dictate what\'s missing.</div>';if(cur)renderStore();return}
+  const sw=st.lists.length>1?`<div class="pills lists">${st.lists.map(l=>`<button data-l="${l.id}" class="${l.id===st.cl?'on':''}">${esc(l.name)} <span>${st.needs.filter(x=>LID(x)===l.id&&!x.got).length}</span></button>`).join('')}</div>`:'';
+  if(!N().length){$('#plan').innerHTML=sw+'<div class="empty">Nothing needed. Tap the field and dictate what\'s missing.</div>'+(st.cl!=='home'?'<button class="clear">Remove this list</button>':'');if(cur)renderStore();return}
   const base=out.filter(o=>o.kind==='t'&&o.s!=='AZ'&&!o.isAlt).map(o=>o.s);
   let r=route(base);
   out.filter(o=>o.isAlt).forEach(a=>{const r2=route(base.map(s=>s===a.alt?a.s:s));if(r2&&(!r||r2.ok.length>r.ok.length||(r2.ok.length===r.ok.length&&r2.end<r.end)))r=r2});
   if(r){const pos={};r.ok.forEach((s,i)=>pos[s]=i);out.forEach(o=>{if(o.alt&&!(o.s in pos)&&o.alt in pos)pos[o.s]=pos[o.alt]+.5});out.sort((a,b)=>(a.s in pos?pos[a.s]:99)-(b.s in pos?pos[b.s]:99))}
   const head=r&&r.ok.length?`<a class="route" href="${r.url}" target="_blank"><span><b>${r.ok.length>1?'Route':'Go'}</b> · ${dur((r.end-Date.now())/6e4)} · home ${clock(r.end)}${st.homes.length>1?` <button type="button" class="via">via ${esc(homeName(homeA()))} ⇄</button>`:''}</span><em>Start ↗</em></a>`:'';
   let prevAlt=null;
-  $('#plan').innerHTML=head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
+  $('#plan').innerHTML=sw+head+out.filter(o=>o.n||o.sh.length||o.also.length).map(o=>{
     const step=r&&r.ok.includes(o.s)?`<u>${r.ok.indexOf(o.s)+1}</u>`:'';
     const shut=r&&r.shut.includes(o.s);
     const status=shut?`<i>closed by then</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
     const list=o.pair?o.pair:o.kind==='p'?[]:o.kind==='t'?o.items.concat(o.sh):o.items,gray=o.pair?[]:o.kind==='p'?o.sh.concat(o.also):o.kind==='t'?[]:o.sh;
     const or=o.alt&&prevAlt===o.alt?'<div class="or">Or</div>':'';prevAlt=o.s;
     return or+`<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.pair?o.pair.length:o.kind==='p'?o.sh.length+o.also.length:o.kind==='t'?o.n+o.sh.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip${o.pair&&x.stores.length===1?' y':''}" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}</div></div>`;
-  }).join('')+'<button class="clear">Clear list</button>';
+  }).join('')+`<button class="clear">${st.cl==='home'?'Clear list':'Done — remove '+esc(st.lists.find(l=>l.id===st.cl).name)+' list'}</button>`;
   if(cur)renderStore();
 }
 let cur=null;
@@ -378,7 +382,7 @@ let gotNow={}; // ticked this visit
 function logBuy(name,store,d=1){const k=norm(name);const h=st.hist[k]=st.hist[k]||{n:cap(name.toLowerCase())};h[store]=Math.max(0,(h[store]||0)+d);save()}
 function usual(s){
   const id=n=>{const m=match(n);return m&&m.k!=='produce'?m.k:norm(n)};
-  const need=new Set(st.needs.map(x=>id(x.name)));const seen=new Set();const out=[];
+  const need=new Set(N().map(x=>id(x.name)));const seen=new Set();const out=[];
   Object.entries(st.hist).forEach(([k,h])=>{if(h[s]>0){out.push({k,n:h.n,c:h[s]});seen.add(k)}});
   CAT.forEach(([stores,name])=>{const k=norm(name);if(stores[0]===s&&!seen.has(k)&&k!=='produce'){out.push({k,n:cap(name),c:0});seen.add(k)}});
   Object.entries(st.cat).forEach(([k,stores])=>{if(stores[0]===s&&!seen.has(k)){out.push({k,n:st.nm[k]||cap(k),c:0});seen.add(k)}});
@@ -388,7 +392,7 @@ function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
   const pinned=st.places.concat(PRESET).some(p=>p.s===cur);
   $('#sv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${S[cur]}</h1><button class="pin ${pinned?'ok':''}">${pinned?'✓ Saved spot':'📍 I\'m here'}</button></div>`+
-   ((g=>(o.items.length||o.sh.length||g.length)?o.items.concat(o.sh).map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join('')+g.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')(st.needs.filter(x=>x.got&&x.gs===cur)))+
+   ((g=>(o.items.length||o.sh.length||g.length)?o.items.concat(o.sh).map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join('')+g.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')(N().filter(x=>x.got&&x.gs===cur)))+
    (o.also.length?`<div class="sub">Also available here</div>`+o.also.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}<small>${S[x.at]}</small></button>`).join(''):'')+
    ((u=>u.length?`<div class="sub">Usually get here</div><div class="chips us">`+u.map(x=>`<button class="chip${gotNow[x.k]?' got':''}" data-u="${x.k}">${esc(x.n)}</button>`).join('')+'</div>':'')(usual(cur)));
 }
@@ -402,10 +406,10 @@ function addText(t){
   const names=parse(t);if(!names.length)return;
   for(const n of names){
     const key=q=>{const m=match(q);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(q)};
-    if(st.needs.some(x=>!x.got&&key(x.name)===key(n)))continue;
+    if(N().some(x=>!x.got&&key(x.name)===key(n)))continue;
     let k0=norm(n);for(let i=0;i<5&&st.al[k0];i++)k0=st.al[k0];
     const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:k0!==norm(n)&&st.nm[k0]?st.nm[k0]:cap(n),t:Date.now()};
-    st.needs.push(it);
+    it.l=st.cl;st.needs.push(it);
     if(!lookup(n))queue.push(it);
   }
   save();render();nextUnknown();
@@ -583,12 +587,12 @@ const EMO={};
 const CEMO={'Fruits':'🍎','Vegetables':'🥕','Meat & Fish':'🥩','Dairy & Eggs':'🥛','Bread':'🍞','Frozen':'🧊','Pantry':'🥫','Snacks & Nuts':'🥜','Spices':'🧂','Supplements':'💊','Hygiene':'🧼','Household':'🧻','Other':'🛒'};
 const emo=x=>EMO[x.k]||(/^frozen /.test(x.k)?'🧊':CEMO[x.c]||'🛒');
 let pcat=0;
-const onList=x=>st.needs.some(n=>!n.got&&(norm(n.name)===x.k||(()=>{const m=match(n.name);return m&&m.k!=='produce'&&m.k===x.k})()));
+const onList=x=>N().some(n=>!n.got&&(norm(n.name)===x.k||(()=>{const m=match(n.name);return m&&m.k!=='produce'&&m.k===x.k})()));
 function renderPick(){
   const cats=CATS.filter(c=>catalog().some(x=>x.c===c));
   pcat=Math.max(0,Math.min(pcat,cats.length-1));const c=cats[pcat];
   const list=catalog().filter(x=>x.c===c);
-  const cnt=st.needs.filter(n=>!n.got).length;
+  const cnt=N().filter(n=>!n.got).length;
   $('#pv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${CEMO[c]||''} ${c}</h1><span class="pin">${cnt} on list</span></div>
   <div class="pills">${cats.map((k,i)=>`<button data-pc="${i}" class="${i===pcat?'on':''}">${k}</button>`).join('')}</div>
   <div class="grid">${list.map(x=>`<button class="tile${onList(x)?' on':''}" data-pk="${x.k}"><i>${emo(x)}</i>${esc(x.n)}</button>`).join('')}</div>
@@ -601,15 +605,15 @@ $('#pv').onclick=e=>{
   const pc=e.target.closest('[data-pc]');if(pc){pcat=+pc.dataset.pc;renderPick();scrollTo(0,0);return}
   const t=e.target.closest('[data-pk]');if(!t)return;
   const x=catalog().find(c=>c.k===t.dataset.pk);if(!x)return;
-  if(onList(x))st.needs=st.needs.filter(n=>n.got||!(norm(n.name)===x.k||(m=>m&&m.k!=='produce'&&m.k===x.k)(match(n.name))));
-  else st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:x.n,t:Date.now()});
+  if(onList(x))st.needs=st.needs.filter(n=>n.got||LID(n)!==st.cl||!(norm(n.name)===x.k||(m=>m&&m.k!=='produce'&&m.k===x.k)(match(n.name))));
+  else st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:x.n,t:Date.now(),l:st.cl});
   save();renderPick();
 };
 
 // ---------- recipes ----------
 if(!st.recipes){st.recipes=[{id:'burgers',name:'Burgers',items:['Ground meat','Burger buns','Sliced cheese','Lettuce','Tomatoes','Red onions','Pickles','Ketchup','Mustard']}];save()}
 const nkey=q=>{const m=match(q);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(q)};
-const needOn=n=>st.needs.some(x=>!x.got&&nkey(x.name)===nkey(n));
+const needOn=(n,lid)=>st.needs.some(x=>!x.got&&LID(x)===(lid||st.cl)&&nkey(x.name)===nkey(n));
 let rcur=null,rsel={};
 function renderRecipes(){
   if(!rcur){
@@ -618,12 +622,12 @@ function renderRecipes(){
     return;
   }
   const r=st.recipes.find(x=>x.id===rcur);if(!r){rcur=null;return renderRecipes()}
-  const todo=r.items.filter(n=>!needOn(n)&&rsel[n]!==false);
+  const RL='r-'+r.id;const todo=r.items.filter(n=>!needOn(n,RL)&&rsel[n]!==false);
   $('#rv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${esc(r.name)}</h1><button class="pin" id="rren">Rename</button></div>
-    <p style="color:var(--mut);margin:-4px 2px 12px;font-size:14px">Untick what you already have, then add the rest to your list.</p>
-    ${r.items.map(n=>{const on=needOn(n);return `<div class="ri${on?' dim':rsel[n]!==false?' on':''}" data-ri="${esc(n)}"><span class="ck"></span><span>${esc(n)}${on?' <small>on list</small>':''}</span><button class="rx" data-rx="${esc(n)}" aria-label="Remove from recipe">×</button></div>`}).join('')}
+    <p style="color:var(--mut);margin:-4px 2px 12px;font-size:14px">Untick what you already have. The rest goes to a separate ${esc(r.name)} list, apart from Home.</p>
+    ${r.items.map(n=>{const on=needOn(n,RL);return `<div class="ri${on?' dim':rsel[n]!==false?' on':''}" data-ri="${esc(n)}"><span class="ck"></span><span>${esc(n)}${on?' <small>on list</small>':''}</span><button class="rx" data-rx="${esc(n)}" aria-label="Remove from recipe">×</button></div>`}).join('')}
     <form id="radd" style="display:flex;gap:6px;margin:10px 0"><input placeholder="Add ingredient…" autocomplete="off" enterkeyhint="done" style="flex:1;min-width:0;font:16px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;outline:none"><button style="padding:0 16px;border-radius:12px;background:var(--card);border:1px solid var(--bd);font-weight:600">Add</button></form>
-    <div class="pbar"><button id="rdel" style="color:var(--wait)">Delete recipe</button><button class="ok" id="rgo" ${todo.length?'':'disabled style="opacity:.5"'}>Add ${todo.length} to list</button></div><div style="height:70px"></div>`;
+    <div class="pbar"><button id="rdel" style="color:var(--wait)">Delete recipe</button><button class="ok" id="rgo" ${todo.length?'':'disabled style="opacity:.5"'}>Add ${todo.length} to ${esc(r.name)} list</button></div><div style="height:70px"></div>`;
   $('#radd').onsubmit=e=>{e.preventDefault();const v=e.target.querySelector('input').value;parse(v).forEach(n=>{n=cap(n);if(!r.items.some(x=>nkey(x)===nkey(n)))r.items.push(n)});save();renderRecipes();setTimeout(()=>{const i=$('#radd input');i&&i.focus()},50)};
 }
 $('#recipes').onclick=()=>{rcur=null;document.body.classList.add('rec');renderRecipes();scrollTo(0,0)};
@@ -633,10 +637,10 @@ $('#rv').onclick=e=>{
   const rc=e.target.closest('[data-r]');if(rc){rcur=rc.dataset.r;rsel={};renderRecipes();scrollTo(0,0);return}
   const r=st.recipes.find(x=>x.id===rcur);if(!r)return;
   const rx=e.target.closest('[data-rx]');if(rx){r.items=r.items.filter(n=>n!==rx.dataset.rx);save();renderRecipes();return}
-  const ri=e.target.closest('[data-ri]');if(ri&&!needOn(ri.dataset.ri)){const n=ri.dataset.ri;rsel[n]=rsel[n]===false;renderRecipes();return}
+  const ri=e.target.closest('[data-ri]');if(ri&&!needOn(ri.dataset.ri,'r-'+r.id)){const n=ri.dataset.ri;rsel[n]=rsel[n]===false;renderRecipes();return}
   if(e.target.closest('#rren')){const n=prompt('Rename recipe',r.name);if(n&&n.trim()){r.name=cap(n.trim());save();renderRecipes()}return}
   if(e.target.closest('#rdel')){if(confirm('Delete the '+r.name+' recipe?')){st.recipes=st.recipes.filter(x=>x!==r);save();rcur=null;renderRecipes()}return}
-  if(e.target.closest('#rgo')){const todo=r.items.filter(n=>!needOn(n)&&rsel[n]!==false);if(!todo.length)return;rcur=null;document.body.classList.remove('rec');addText(todo.join(', '));scrollTo(0,0);return}
+  if(e.target.closest('#rgo')){const RL='r-'+r.id;const todo=r.items.filter(n=>!needOn(n,RL)&&rsel[n]!==false);if(!todo.length)return;if(!st.lists.some(l=>l.id===RL))st.lists.push({id:RL,name:r.name});st.cl=RL;rcur=null;document.body.classList.remove('rec');addText(todo.join(', '));scrollTo(0,0);return}
 };
 
 // ---------- bought + undo ----------
@@ -656,7 +660,8 @@ $('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preve
 $('#add').onsubmit=e=>{e.preventDefault();addText($('#in').value);$('#in').value='';grow();$('#in').blur()};
 $('#plan').onclick=e=>{
   const xx=e.target.closest('[data-x]');if(xx){st.needs=st.needs.filter(n=>n.id!==xx.dataset.x);save();render();return}
-  if(e.target.closest('.clear')){if(confirm('Clear the whole list and start from scratch?')){st.needs=[];save();render()}return}
+  if(e.target.closest('.clear')){const L=st.lists.find(l=>l.id===st.cl);if(confirm(st.cl==='home'?'Clear the whole list and start from scratch?':'Done with the '+L.name+' list? It will be removed.')){st.needs=st.needs.filter(x=>LID(x)!==st.cl);if(st.cl!=='home'){st.lists=st.lists.filter(l=>l.id!==st.cl);st.cl='home'}save();render()}return}
+  const lp=e.target.closest('[data-l]');if(lp){st.cl=lp.dataset.l;save();render();return}
   if(e.target.closest('.via')){e.preventDefault();st.hi=(st.hi+1)%st.homes.length;save();render();return}
   const h=e.target.closest('[data-s]');if(h)return openStore(h.dataset.s);
   const c=e.target.closest('[data-id]');if(c){const it=st.needs.find(x=>x.id===c.dataset.id);it&&editSheet(it,false)}
@@ -664,7 +669,7 @@ $('#plan').onclick=e=>{
 $('#sv').onclick=e=>{
   if(e.target.closest('.back'))return closeStore();
   if(e.target.closest('.pin'))return pinHere();
-  const u=e.target.closest('[data-u]');if(u){const h=st.hist[u.dataset.u],n=h?h.n:u.textContent.trim();st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now(),pin:cur});save();render();return}
+  const u=e.target.closest('[data-u]');if(u){const h=st.hist[u.dataset.u],n=h?h.n:u.textContent.trim();st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now(),pin:cur,l:st.cl});save();render();return}
   const b=e.target.closest('[data-b]');if(b)bought(b.dataset.b);
 };
 
