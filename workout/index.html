@@ -400,7 +400,7 @@ function tplView(){
 
    ${t.id==='lower'?`<label class="row" style="gap:3px"><input type="checkbox" data-tp="1" data-t="${ti}" ${t.paused?'checked':''}>Paused (knee — legs run one at a time in Core)</label>`:''}</div>
    <div class="er mut" style="font-size:11px"><span>Exercise</span><span>Sets</span><span>${'Reps'}</span><span>Load</span><span></span></div>
-   ${t.ex.map((e,ei)=>`<div class="er"><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}"><input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}><input type="number" step="any" data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
+   ${t.ex.map((e,ei)=>`<div class="er"><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}" placeholder="New exercise"><input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}><input type="number" step="any" data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
    <button class="ghost" style="margin-top:6px" data-act="tadd" data-t="${ti}">+ Exercise</button></div>`).join('')+
    `<p class="mut">Changes here apply from the next session. Reps column shows seconds for timed moves.</p>`;
 }
@@ -552,7 +552,7 @@ document.addEventListener('click',ev=>{
     case 'clearhist':if(delArm==='ALL'){S.sessions=[];delArm=null;save();render();toast('History cleared')}else{delArm='ALL';render()}break;
     case 'export':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='workout-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);break}
     case 'trm':{const t=S.templates[+b.dataset.t];t.ex.splice(+b.dataset.e,1);save();render();break}
-    case 'tadd':{const t=S.templates[+b.dataset.t];t.ex.push(E('x'+Date.now(),'New exercise',5,5,0));save();render();break}
+    case 'tadd':{const t=S.templates[+b.dataset.t];t.ex.push(E('x'+Date.now(),'',5,5,0));save();render();const ins=document.querySelectorAll(`[data-ef=name][data-t="${b.dataset.t}"]`);const last=ins[ins.length-1];if(last)last.focus();break}
   }
 });
 document.addEventListener('change',ev=>{
