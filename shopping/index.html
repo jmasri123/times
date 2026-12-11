@@ -138,7 +138,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261209233746'; // bumped on every publish
+const VER='20261211155442'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -397,8 +397,12 @@ function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
   const pinned=st.places.concat(PRESET).some(p=>p.s===cur);
   $('#sv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${S[cur]}</h1><button class="pin ${pinned?'ok':''}">${pinned?'✓ Saved spot':'📍 I\'m here'}</button></div>`+
-   ((g=>(o.items.length||o.sh.length||g.length)?o.items.concat(o.sh).map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}</button>`).join('')+g.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'<div class="empty">Nothing planned for this store.</div>')(N().filter(x=>x.got&&x.gs===cur)))+
-   (o.also.length?`<div class="sub">Also available here</div>`+o.also.map(x=>`<button class="row" data-b="${x.it.id}">${esc(x.it.name)}<small>${S[x.at]}</small></button>`).join(''):'')+
+   (()=>{const open=N().filter(x=>!x.got&&storesOf(x).includes(cur)),only=open.filter(x=>storesOf(x).length===1),also=open.filter(x=>storesOf(x).length>1),g=N().filter(x=>x.got&&x.gs===cur);
+     const row=x=>`<button class="row" data-b="${x.id}">${esc(x.name)}</button>`;
+     if(!open.length&&!g.length)return '<div class="empty">Nothing on the list for this store.</div>';
+     return (only.length?`<div class="sub">Only at ${S[cur]}</div>`+only.map(row).join(''):'')+
+       (also.length?`<div class="sub">Also sold here</div>`+also.map(row).join(''):'')+
+       (g.length?`<div class="sub">In the cart</div>`+g.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'');})()+
    ((u=>u.length?`<div class="sub">Usually get here</div><div class="chips us">`+u.map(x=>`<button class="chip${gotNow[x.k]?' got':''}" data-u="${x.k}">${esc(x.n)}</button>`).join('')+'</div>':'')(usual(cur)));
 }
 function clearGot(){const n=st.needs.length;st.needs=st.needs.filter(x=>!x.got);if(st.needs.length!==n)save()}
