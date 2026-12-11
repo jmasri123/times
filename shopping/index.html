@@ -118,7 +118,7 @@ body.store #sv{display:block}body.store #home{display:none}
 #sheet h2{font-size:20px;margin:0 0 4px}
 #sheet p{margin:0 0 14px;color:var(--mut);font-size:14px}
 .stores{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.stores button{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:13px 10px;font-size:16px;text-align:left}
+.stores button{position:relative;border:1px solid var(--bd);background:var(--card);border-radius:12px;padding:13px 36px 13px 10px;font-size:16px;text-align:left}
 .stores button.on{border-color:var(--ac);background:var(--acs)}
 .stores button em{position:absolute;right:10px;top:12px;font:700 13px ui-monospace,monospace;color:#fff;background:var(--ac);border-radius:99px;width:21px;height:21px;display:flex;align-items:center;justify-content:center;font-style:normal}
 .acts{display:flex;gap:8px;margin-top:14px}
@@ -142,7 +142,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261211162115'; // bumped on every publish
+const VER='20261211174116'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -476,6 +476,14 @@ function editSheet(it,isNew){
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
 }
 
+function storesSheet(){
+  const box=$('#sheet>div');
+  const cnt=s=>N().filter(x=>!x.got&&storesOf(x).includes(s)).length;
+  box.innerHTML=`<h2>Stores</h2><p>How many list items each store carries.</p><div class="stores">${ORDER.map(s=>`<button data-t="${s}">${S[s]}${cnt(s)?`<em>${cnt(s)}</em>`:''}</button>`).join('')}<button data-t="MAIN">🏠 Main screen</button></div>`;
+  $('#sheet').classList.add('on');
+  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');if(t.dataset.t!=='MAIN')openStore(t.dataset.t)};
+  $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
+}
 function hereSheet(){
   const box=$('#sheet>div');
   box.innerHTML=`<h2>Which store are you in?</h2><p>Any branch. The app remembers this spot.</p><div class="stores">${ORDER.filter(s=>s!=='AZ').map(s=>`<button data-t="${s}">${S[s]}</button>`).join('')}<button data-t="HOME">🏠 Home address</button></div>`;
@@ -691,7 +699,7 @@ $('#plan').onclick=e=>{
   const c=e.target.closest('[data-id]');if(c){const it=st.needs.find(x=>x.id===c.dataset.id);it&&editSheet(it,false)}
 };
 $('#sv').onclick=e=>{
-  if(e.target.closest('.back'))return closeStore();
+  if(e.target.closest('.back')){closeStore();return storesSheet()}
   if(e.target.closest('.pin'))return pinHere();
   const ad=e.target.closest('[data-add]');if(ad){const n=ad.dataset.add;st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,t:Date.now(),l:st.cl,got:Date.now(),gs:cur,extra:1});logBuy(n,cur);save();render();return}
   const u=e.target.closest('[data-u]');if(u){const h=st.hist[u.dataset.u],n=h?h.n:u.textContent.trim();st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now(),pin:cur,l:st.cl});save();render();return}
