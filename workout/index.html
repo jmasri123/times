@@ -120,6 +120,7 @@ td:last-child{text-align:right}
 .mv button{font-size:12px;line-height:1;padding:3px 0;color:var(--mut);border:1px solid var(--bd);border-radius:5px}
 .mv button:disabled,.ghost:disabled{opacity:.3}
 .tpl .er{display:grid;grid-template-columns:24px 1fr 44px 44px 54px 24px;gap:4px;align-items:center;margin:4px 0}
+.tpl .er.s5{grid-template-columns:24px 1fr 64px 24px}
 .tpl .er input{padding:5px;font-size:14px;text-align:center}
 .tpl .er input[data-ef=name]{text-align:left}
 </style></head><body><main id="app"></main><div id="dlg" hidden></div><div id="toast" hidden></div>
@@ -410,8 +411,8 @@ function tplView(){
    <div class="row mut" style="margin:6px 0;flex-wrap:wrap">${Object.entries(GYMS).map(([g,l])=>`<label class="row" style="gap:3px"><input type="checkbox" data-tg="${g}" data-t="${ti}" ${t.gyms.includes(g)?'checked':''}>${l}</label>`).join('')}
 
    ${t.id==='lower'?`<label class="row" style="gap:3px"><input type="checkbox" data-tp="1" data-t="${ti}" ${t.paused?'checked':''}>Paused (knee — legs run one at a time in Core)</label>`:''}</div>
-   <div class="er mut" style="font-size:11px"><span></span><span>Exercise</span><span>Sets</span><span>${'Reps'}</span><span>Load</span><span></span></div>
-   ${t.ex.map((e,ei)=>`<div class="er"><span class="mv"><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="1" ${ei<t.ex.length-1?"":"disabled"}>▼</button></span><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}" placeholder="New exercise"><input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}><input type="number" step="any" data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
+   <div class="er ${t.cat==='strength'?'s5':''} mut" style="font-size:11px"><span></span><span>Exercise${t.cat==='strength'?' · all 5×5':''}</span>${t.cat==='strength'?'':'<span>Sets</span><span>Reps</span>'}<span>Load</span><span></span></div>
+   ${t.ex.map((e,ei)=>`<div class="er ${t.cat==='strength'?'s5':''}"><span class="mv"><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="1" ${ei<t.ex.length-1?"":"disabled"}>▼</button></span><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}" placeholder="New exercise">${t.cat==='strength'?'':`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}>`}<input type="number" step="any" data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
    <button class="ghost" style="margin-top:6px" data-act="tadd" data-t="${ti}">+ Exercise</button></div>`).join('')+
    `<p class="mut">Changes here apply from the next session. Reps column shows seconds for timed moves.</p>`;
 }
