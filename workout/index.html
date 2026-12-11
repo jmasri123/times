@@ -190,6 +190,13 @@ function load(){
     if(S.cur&&S.cur.wid==='power'){fix(S.cur.exs);const pr=S.cur.exs.filter(e=>e.pair==='lm');const n=Math.max(...pr.map(e=>e.sets));
       pr.forEach(e=>{e.sets=n;const k=(e.reps)+(S.cur.burpees&&!e.warm?1:0);while(e.done.length<n)e.done.push(Array(k).fill(false))})}
     S.v=9;save()}
+  if(S.v<10){ // re-learn workout pace from saved sessions, taking optional burpees out
+    const prior={power:80/estRaw(T('power'),T('power').ex),upper:80/estRaw(T('upper'),T('upper').ex)};
+    const L=Object.assign({},prior);
+    S.sessions.filter(x=>!x.seed&&x.dur&&x.sets&&x.sets.length&&T(x.wid)).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{
+      const t=T(x.wid);const raw=x.sets.reduce((a,e)=>a+e.done*(e.id==='kbw'?1:(t.burpees?3.3:2.6)),0);
+      if(raw<5)return;const f=Math.max(1,x.dur-((x.burpees||0)/10)*BURP_MIN)/raw;L[x.wid]=L[x.wid]?(L[x.wid]+f)/2:f});
+    S.learn=Object.assign(S.learn||{},L);S.v=10;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
@@ -207,6 +214,7 @@ function dayLabel(ds){const t=today();if(ds===t)return 'today';const y=new Date(
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2200)}
 
 /* ---------- time model ---------- */
+const BURP_MIN=1.5; // minutes per round of 10 burpees when not timed
 const perSet=(t,e)=>e.warm?1:(t.burpees?3.3:2.6);
 const estRaw=(t,exs)=>exs.reduce((a,e)=>a+e.sets*perSet(t,e),0);
 const factor=id=>S.learn[id]||1;
@@ -452,7 +460,8 @@ function saveSession(){
   const t=T(c.wid);
   const doneSets=e=>e.done.filter(d=>setDone(e,d)).length;const bt=c.bsets?burpeeTotal(c):undefined;
   const raw=c.exs.reduce((a,e)=>a+doneSets(e)*perSet(t,e),0);
-  if(raw>=5){const f=dur/raw;S.learn[c.wid]=S.learn[c.wid]?(S.learn[c.wid]+f)/2:f}
+  const bmin=(c.bsecs||0)/60+((c.bsets||0)-(c.btimed||0))*BURP_MIN; // optional burpees don't count toward the workout's pace
+  if(raw>=5){const f=Math.max(1,dur-bmin)/raw;S.learn[c.wid]=S.learn[c.wid]?(S.learn[c.wid]+f)/2:f}
   // carry loads forward
   for(const e of c.exs){const src=T(e.src);const te=src&&src.ex.find(x=>x.id===e.id);
     if(te){te.load=e.load;if(e.next==='up')te.load=+(e.load+e.step).toFixed(1)}}
@@ -526,7 +535,7 @@ document.addEventListener('click',ev=>{
       if(hasB(e)&&!setDone(e,d))d[d.length-1]=null;save();render();break}
     case 'bur':{const e=c.exs[i],d=e.done[s];if(!setDone(e,d))break;const k=d.length-1;d[k]=d[k]===true?false:true;save();render();break}
     case 'bstart':if(!S.song&&!songAsked){songAsked=1;songDialog();break}bRun=Date.now();ytPlay();render();break;
-    case 'bend':ytStop();bRun=0;c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
+    case 'bend':ytStop();c.bsecs=(c.bsecs||0)+(Date.now()-bRun)/1000;c.btimed=(c.btimed||0)+1;bRun=0;c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
     case 'bcancel':ytStop();bRun=0;render();break;
     case 'nosong':closeDlg();bRun=Date.now();render();break;
     case 'bplus':c.bsets=(c.bsets||0)+1;save();render();toast(burpeeTotal(c)+' burpees so far');break;
