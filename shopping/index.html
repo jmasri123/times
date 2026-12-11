@@ -49,6 +49,10 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+#sv .sh h1{font-size:22px;line-height:1.15}
+.row small.ol{margin-left:auto;font-size:12px;font-weight:700;color:var(--ac)}
+.row.lt{padding:10px 12px;font-size:17px;color:var(--mut);background:transparent}
+.row.lt:before{width:18px;height:18px}
 .lists{margin-top:-2px}.lists button span{opacity:.7;font-size:13px;margin-left:2px}
 .cat.alt,.ir.alt{background:#efe9dc}@media (prefers-color-scheme:dark){.cat.alt,.ir.alt{background:#262520}}
 .cat,.ir{padding-left:8px;padding-right:8px}
@@ -138,7 +142,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261211155442'; // bumped on every publish
+const VER='20261211160637'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -397,13 +401,24 @@ function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
   const pinned=st.places.concat(PRESET).some(p=>p.s===cur);
   $('#sv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${S[cur]}</h1><button class="pin ${pinned?'ok':''}">${pinned?'✓ Saved spot':'📍 I\'m here'}</button></div>`+
-   (()=>{const open=N().filter(x=>!x.got&&storesOf(x).includes(cur)),only=open.filter(x=>storesOf(x).length===1),also=open.filter(x=>storesOf(x).length>1),g=N().filter(x=>x.got&&x.gs===cur);
-     const row=x=>`<button class="row" data-b="${x.id}">${esc(x.name)}</button>`;
-     if(!open.length&&!g.length)return '<div class="empty">Nothing on the list for this store.</div>';
+   (()=>{
+     // everything this store sells (catalog) + anything on the list it carries
+     const cat=catalog().filter(x=>x.stores.includes(cur));
+     const L=N(),kOf=n=>{const m=match(n.name);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n.name)};
+     const byK={};L.forEach(n=>{byK[kOf(n)]=n;byK[norm(n.name)]=n});
+     const rows=cat.map(x=>({k:x.k,n:x.n,stores:x.stores,it:byK[x.k]}));
+     L.forEach(n=>{if(!rows.some(r=>r.it===n)&&storesOf(n).includes(cur))rows.push({k:kOf(n),n:n.name,stores:storesOf(n),it:n})});
+     const freq=r=>(st.hist[r.k]&&st.hist[r.k][cur])||0;
+     const sort=a=>a.sort((x,y)=>(!!y.it&&!y.it.got)-(!!x.it&&!x.it.got)||freq(y)-freq(x)||x.n.localeCompare(y.n));
+     const live=rows.filter(r=>!(r.it&&r.it.got));
+     const only=sort(live.filter(r=>r.stores.length===1)),also=sort(live.filter(r=>r.stores.length>1));
+     const cart=L.filter(x=>x.got&&x.gs===cur);
+     const row=r=>r.it?`<button class="row" data-b="${r.it.id}">${esc(r.it.name)}<small class="ol">on list</small></button>`:`<button class="row lt" data-add="${esc(r.n)}">${esc(r.n)}</button>`;
      return (only.length?`<div class="sub">Only at ${S[cur]}</div>`+only.map(row).join(''):'')+
        (also.length?`<div class="sub">Also sold here</div>`+also.map(row).join(''):'')+
-       (g.length?`<div class="sub">In the cart</div>`+g.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'');})()+
-   ((u=>u.length?`<div class="sub">Usually get here</div><div class="chips us">`+u.map(x=>`<button class="chip${gotNow[x.k]?' got':''}" data-u="${x.k}">${esc(x.n)}</button>`).join('')+'</div>':'')(usual(cur)));
+       (cart.length?`<div class="sub">In the cart</div>`+cart.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'')+
+       (!only.length&&!also.length&&!cart.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
+
 }
 function clearGot(){const n=st.needs.length;st.needs=st.needs.filter(x=>!x.got);if(st.needs.length!==n)save()}
 function openStore(s){if(cur!==s){gotNow={};clearGot()}cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
@@ -656,7 +671,7 @@ $('#rv').onclick=e=>{
 let undo=null,tt;
 function bought(id){
   const it=st.needs.find(x=>x.id===id);if(!it)return;
-  if(it.got){delete it.got;if(it.gs)logBuy(it.name,it.gs,-1);delete it.gs}
+  if(it.got){if(it.gs)logBuy(it.name,it.gs,-1);if(it.extra){st.needs=st.needs.filter(x=>x!==it);save();render();return}delete it.got;delete it.gs}
   else{it.got=Date.now();it.gs=cur||storesOf(it)[0];if(it.gs)logBuy(it.name,it.gs)}
   save();render();
 }
@@ -678,6 +693,7 @@ $('#plan').onclick=e=>{
 $('#sv').onclick=e=>{
   if(e.target.closest('.back'))return closeStore();
   if(e.target.closest('.pin'))return pinHere();
+  const ad=e.target.closest('[data-add]');if(ad){const n=ad.dataset.add;st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,t:Date.now(),l:st.cl,got:Date.now(),gs:cur,extra:1});logBuy(n,cur);save();render();return}
   const u=e.target.closest('[data-u]');if(u){const h=st.hist[u.dataset.u],n=h?h.n:u.textContent.trim();st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now(),pin:cur,l:st.cl});save();render();return}
   const b=e.target.closest('[data-b]');if(b)bought(b.dataset.b);
 };
