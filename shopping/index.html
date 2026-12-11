@@ -64,7 +64,7 @@ h1{font-size:26px;margin:2px 2px 10px}
 .chip.y{background:#fdf0b8}@media (prefers-color-scheme:dark){.chip.y{background:#4a3f12}}
 .or{text-align:center;font:700 13px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:-2px 0 6px}
 .clear{display:block;margin:18px auto 0;padding:10px 18px;border-radius:99px;background:#d32f2f;color:#fff;font-weight:600;font-size:15px}
-.row.on{color:var(--mut);text-decoration:line-through}
+.row.on{color:var(--fg)}
 .row.on:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/16px no-repeat;border-color:var(--ac)}
 .us{padding:0 2px}.us .chip{background:var(--card);border:1px solid var(--bd);font-size:16px;padding:8px 12px}
 .us .chip.got{background:var(--acs);border-color:var(--ac);text-decoration:line-through;color:var(--mut)}
@@ -142,7 +142,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261211160637'; // bumped on every publish
+const VER='20261211161913'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -416,7 +416,7 @@ function renderStore(){
      const row=r=>r.it?`<button class="row" data-b="${r.it.id}">${esc(r.it.name)}<small class="ol">on list</small></button>`:`<button class="row lt" data-add="${esc(r.n)}">${esc(r.n)}</button>`;
      return (only.length?`<div class="sub">Only at ${S[cur]}</div>`+only.map(row).join(''):'')+
        (also.length?`<div class="sub">Also sold here</div>`+also.map(row).join(''):'')+
-       (cart.length?`<div class="sub">In the cart</div>`+cart.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'')+
+       (cart.length?`<div class="sub">In the list</div>`+cart.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'')+
        (!only.length&&!also.length&&!cart.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
 
 }
