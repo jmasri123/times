@@ -190,13 +190,13 @@ function load(){
     if(S.cur&&S.cur.wid==='power'){fix(S.cur.exs);const pr=S.cur.exs.filter(e=>e.pair==='lm');const n=Math.max(...pr.map(e=>e.sets));
       pr.forEach(e=>{e.sets=n;const k=(e.reps)+(S.cur.burpees&&!e.warm?1:0);while(e.done.length<n)e.done.push(Array(k).fill(false))})}
     S.v=9;save()}
-  if(S.v<10){ // re-learn workout pace from saved sessions, taking optional burpees out
+  if(S.v<11){ // re-learn workout pace from saved sessions, taking optional burpees out
     const prior={power:80/estRaw(T('power'),T('power').ex),upper:80/estRaw(T('upper'),T('upper').ex)};
     const L=Object.assign({},prior);
     S.sessions.filter(x=>!x.seed&&x.dur&&x.sets&&x.sets.length&&T(x.wid)).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{
       const t=T(x.wid);const raw=x.sets.reduce((a,e)=>a+e.done*(e.id==='kbw'?1:(t.burpees?3.3:2.6)),0);
       if(raw<5)return;const f=Math.max(1,x.dur-((x.burpees||0)/10)*BURP_MIN)/raw;L[x.wid]=L[x.wid]?(L[x.wid]+f)/2:f});
-    S.learn=Object.assign(S.learn||{},L);S.v=10;save()}
+    S.learn=Object.assign(S.learn||{},L);S.v=11;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
@@ -214,7 +214,7 @@ function dayLabel(ds){const t=today();if(ds===t)return 'today';const y=new Date(
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2200)}
 
 /* ---------- time model ---------- */
-const BURP_MIN=1.5; // minutes per round of 10 burpees when not timed
+const BURP_MIN=1; // minutes per round of 10 burpees when not timed
 const perSet=(t,e)=>e.warm?1:(t.burpees?3.3:2.6);
 const estRaw=(t,exs)=>exs.reduce((a,e)=>a+e.sets*perSet(t,e),0);
 const factor=id=>S.learn[id]||1;
