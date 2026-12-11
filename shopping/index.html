@@ -142,7 +142,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261211161913'; // bumped on every publish
+const VER='20261211162115'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -414,9 +414,9 @@ function renderStore(){
      const only=sort(live.filter(r=>r.stores.length===1)),also=sort(live.filter(r=>r.stores.length>1));
      const cart=L.filter(x=>x.got&&x.gs===cur);
      const row=r=>r.it?`<button class="row" data-b="${r.it.id}">${esc(r.it.name)}<small class="ol">on list</small></button>`:`<button class="row lt" data-add="${esc(r.n)}">${esc(r.n)}</button>`;
-     return (only.length?`<div class="sub">Only at ${S[cur]}</div>`+only.map(row).join(''):'')+
+     return (cart.length?`<div class="sub">In the list</div>`+cart.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'')+
+       (only.length?`<div class="sub">Only at ${S[cur]}</div>`+only.map(row).join(''):'')+
        (also.length?`<div class="sub">Also sold here</div>`+also.map(row).join(''):'')+
-       (cart.length?`<div class="sub">In the list</div>`+cart.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'')+
        (!only.length&&!also.length&&!cart.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
 
 }
