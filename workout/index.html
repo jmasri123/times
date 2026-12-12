@@ -141,8 +141,8 @@ function seedTemplates(){
   const sled=(id,n,s,l,rl)=>E(id,n,s,1,l,{step:10,kind:'count',rl});
   return [
   {id:'power',name:'Power',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),E('cp','Clean & Press',3,10,40),E('box','Box Jumps',5,10,60,{unit:'cm',note:'min 60 · max 86 cm'}),E('lmsq','Landmine Squats',5,5,45,{pair:'lm'}),E('lmsw','Landmine Swings',5,10,20,{pair:'lm'})]},
-  {id:'cf_ymca',name:'CrossFit',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',2,135,'run'),sled('spw','Sled Push Walk',1,180,'walk'),sled('slw','Sled Pull Walk',1,180,'walk'),E('slam','Ball Slams',2,1,25,{kind:'count',rl:'lap',note:'walk & slam, back and forth'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
-  {id:'cf_altis',name:'CrossFit',cat:'hiit',gyms:['altis'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',4,135,'run'),sled('spw','Sled Push Walk',2,180,'walk'),sled('slw','Sled Pull Walk',2,180,'walk'),E('ski','Ski',3,1,0,{kind:'time',secs:60,unit:''}),E('slam','Ball Slams',2,1,25,{kind:'count',rl:'lap',note:'walk & slam, back and forth'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
+  {id:'cf_ymca',name:'CrossFit',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',2,135,'run'),sled('spw','Sled Push Walk',1,180,'walk'),sled('slw','Sled Pull Walk',1,180,'walk'),E('slam','Ball Slams',1,1,25,{kind:'count',rl:'lap',note:'1 lap = walk & slam there and back'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
+  {id:'cf_altis',name:'CrossFit',cat:'hiit',gyms:['altis'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',4,135,'run'),sled('spw','Sled Push Walk',2,180,'walk'),sled('slw','Sled Pull Walk',2,180,'walk'),E('ski','Ski',3,1,0,{kind:'time',secs:60,unit:''}),E('slam','Ball Slams',1,1,25,{kind:'count',rl:'lap',note:'1 lap = walk & slam there and back'}),E('rope','Battle Rope',3,1,0,{kind:'time',secs:30,unit:''})]},
   {id:'upper',name:'Upper Body',cat:'strength',gyms:['ymca','altis'],ex:[E('bench','Bench Press',5,5,55),E('ohp','Overhead Press',5,5,45),E('rowu','Back Row Up',5,5,50),E('rowd','Back Row Down',5,5,50),E('bi','Biceps',5,5,35),E('tri','Triceps Push-down',5,5,80)]},
   {id:'core',name:'Core',cat:'core',gyms:['ymca','altis'],leg:true,ex:[WARM(),E('kb1','KB Swings 1-hand',5,10,40,{sides:false}),E('lmsw','Landmine Swings',5,5,25),E('lat','Lateral Pull',5,5,40,{gyms:['ymca']}),E('band','Lateral Band Pull',5,10,0,{gyms:['altis'],unit:''}),E('twist','Russian Twist',5,20,15,{note:'slam ball'})]},
   {id:'lower',name:'Lower Body',cat:'strength',gyms:['ymca','altis'],paused:true,ex:[E('goblet','Goblet Squats',5,5,50),E('hack','Hack Squat',5,5,70,{note:'each side'}),E('ham','Hamstrings',5,5,25,{note:'each side'}),E('lext','Leg Extension',5,5,50),E('lpress','Leg Press',5,5,50),E('bulg','Bulgarian Squats',5,5,12,{note:'each dumbbell',step:3}),E('calf','Calves',5,5,70,{note:'total'})]}
@@ -164,7 +164,7 @@ function load(){
   }
   if((S.v||1)<2){ // Dec 7 update: ball slams = 2 laps at 25 lb; Goblet Squats added; Core at Altis planned for Dec 8
     for(const id of ['cf_ymca','cf_altis']){const t=T(id),e=t&&t.ex.find(x=>x.id==='slam');
-      if(e)Object.assign(e,{sets:2,reps:1,load:25,kind:'count',rl:'lap',step:5,note:'walk & slam, back and forth'})}
+      if(e)Object.assign(e,{sets:1,reps:1,load:25,kind:'count',rl:'lap',step:5,note:'1 lap = walk & slam there and back'})}
     const L=T('lower');if(L&&!L.ex.some(e=>e.id==='goblet'))L.ex.unshift(E('goblet','Goblet Squats',5,5,50));
     if(!S.sessions.some(x=>x.date>='2026-12-08'))S.plan={date:'2026-12-08',wid:'core',gym:'altis',leg:'goblet'};
     S.v=2;save();
@@ -199,6 +199,9 @@ function load(){
       const t=T(x.wid);const raw=x.sets.reduce((a,e)=>a+e.done*(e.id==='kbw'?1:(t.burpees?3.3:2.6)),0);
       if(raw<5)return;const f=Math.max(1,x.dur-((x.burpees||0)/10)*BURP_MIN)/raw;L[x.wid]=L[x.wid]?(L[x.wid]+f)/2:f});
     S.learn=Object.assign(S.learn||{},L);S.v=11;save()}
+  if(S.v<12){for(const id of ['cf_ymca','cf_altis']){const e=T(id)&&T(id).ex.find(x=>x.id==='slam');if(e){e.sets=1;e.note='1 lap = walk & slam there and back'}}
+    if(S.cur&&/^cf_/.test(S.cur.wid))S.cur.exs.forEach(e=>{if(e.id==='slam'&&!e.done.slice(1).some(d=>d.some(Boolean))){e.sets=1;e.done=e.done.slice(0,1);e.note='1 lap = walk & slam there and back'}});
+    S.v=12;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
