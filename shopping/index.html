@@ -148,7 +148,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261212014206'; // bumped on every publish
+const VER='20261212015243'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -224,6 +224,7 @@ let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 st=Object.assign({needs:[],cat:{},places:[],nm:{}},st||{});st.nm=st.nm||{};st.al=st.al||{};
 st.lists=st.lists||[{id:'home',name:'Home'}];st.cl=st.cl||'home';if(!st.lists.some(l=>l.id===st.cl))st.cl='home';
 const LID=x=>x.l||'home';const N=()=>st.needs.filter(x=>LID(x)===st.cl);
+if(st.lists.length>1||st.needs.some(x=>LID(x)!=='home')){const seen=new Set();st.needs=st.needs.filter(x=>{const k=String(x.name).toLowerCase().trim();if(seen.has(k))return false;seen.add(k);delete x.l;return true});st.lists=[{id:'home',name:'Home'}];st.cl='home';try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 if(!st.fix1){delete st.cat.red;delete st.nm.red;st.needs=st.needs.filter(x=>String(x.name).toLowerCase().trim()!=='red');for(const k of ['zuchini','aussi bite']){delete st.cat[k];delete st.nm[k];if(st.cg)delete st.cg[k]}st.fix1=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const $=s=>document.querySelector(s);
@@ -665,12 +666,12 @@ function renderRecipes(){
     return;
   }
   const r=st.recipes.find(x=>x.id===rcur);if(!r){rcur=null;return renderRecipes()}
-  const RL='r-'+r.id;const todo=r.items.filter(n=>!needOn(n,RL)&&rsel[n]!==false);
+  const RL='home';const todo=r.items.filter(n=>!needOn(n,RL)&&rsel[n]!==false);
   $('#rv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>${esc(r.name)}</h1><button class="pin" id="rren">Rename</button></div>
-    <p style="color:var(--mut);margin:-4px 2px 12px;font-size:14px">Untick what you already have. The rest goes to a separate ${esc(r.name)} list, apart from Home.</p>
+    <p style="color:var(--mut);margin:-4px 2px 12px;font-size:14px">Untick what you already have, then add the rest to your shopping list.</p>
     ${r.items.map(n=>{const on=needOn(n,RL);return `<div class="ri${on?' dim':rsel[n]!==false?' on':''}" data-ri="${esc(n)}"><span class="ck"></span><span>${esc(n)}${on?' <small>on list</small>':''}</span><button class="rx" data-rx="${esc(n)}" aria-label="Remove from recipe">×</button></div>`}).join('')}
     <form id="radd" style="display:flex;gap:6px;margin:10px 0"><input placeholder="Add ingredient…" autocomplete="off" enterkeyhint="done" style="flex:1;min-width:0;font:16px system-ui,-apple-system,sans-serif;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;outline:none"><button style="padding:0 16px;border-radius:12px;background:var(--card);border:1px solid var(--bd);font-weight:600">Add</button></form>
-    <div class="pbar"><button id="rdel" style="color:var(--wait)">Delete recipe</button><button class="ok" id="rgo" ${todo.length?'':'disabled style="opacity:.5"'}>Add ${todo.length} to ${esc(r.name)} list</button></div><div style="height:70px"></div>`;
+    <div class="pbar"><button id="rdel" style="color:var(--wait)">Delete recipe</button><button class="ok" id="rgo" ${todo.length?'':'disabled style="opacity:.5"'}>Add ${todo.length} to shopping list</button></div><div style="height:70px"></div>`;
   $('#radd').onsubmit=e=>{e.preventDefault();const v=e.target.querySelector('input').value;parse(v).forEach(n=>{n=cap(n);if(!r.items.some(x=>nkey(x)===nkey(n)))r.items.push(n)});save();renderRecipes();setTimeout(()=>{const i=$('#radd input');i&&i.focus()},50)};
 }
 $('#recipes').onclick=()=>{rcur=null;document.body.classList.add('rec');renderRecipes();scrollTo(0,0)};
@@ -680,10 +681,10 @@ $('#rv').onclick=e=>{
   const rc=e.target.closest('[data-r]');if(rc){rcur=rc.dataset.r;rsel={};renderRecipes();scrollTo(0,0);return}
   const r=st.recipes.find(x=>x.id===rcur);if(!r)return;
   const rx=e.target.closest('[data-rx]');if(rx){r.items=r.items.filter(n=>n!==rx.dataset.rx);save();renderRecipes();return}
-  const ri=e.target.closest('[data-ri]');if(ri&&!needOn(ri.dataset.ri,'r-'+r.id)){const n=ri.dataset.ri;rsel[n]=rsel[n]===false;renderRecipes();return}
+  const ri=e.target.closest('[data-ri]');if(ri&&!needOn(ri.dataset.ri,'home')){const n=ri.dataset.ri;rsel[n]=rsel[n]===false;renderRecipes();return}
   if(e.target.closest('#rren')){const n=prompt('Rename recipe',r.name);if(n&&n.trim()){r.name=cap(n.trim());save();renderRecipes()}return}
   if(e.target.closest('#rdel')){if(confirm('Delete the '+r.name+' recipe?')){st.recipes=st.recipes.filter(x=>x!==r);save();rcur=null;renderRecipes()}return}
-  if(e.target.closest('#rgo')){const RL='r-'+r.id;const todo=r.items.filter(n=>!needOn(n,RL)&&rsel[n]!==false);if(!todo.length)return;if(!st.lists.some(l=>l.id===RL))st.lists.push({id:RL,name:r.name});st.cl=RL;rcur=null;document.body.classList.remove('rec');addText(todo.join(', '));scrollTo(0,0);return}
+  if(e.target.closest('#rgo')){const RL='home';const todo=r.items.filter(n=>!needOn(n,RL)&&rsel[n]!==false);if(!todo.length)return;rcur=null;document.body.classList.remove('rec');addText(todo.join(', '));scrollTo(0,0);return}
 };
 
 // ---------- bought + undo ----------
