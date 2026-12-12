@@ -49,6 +49,8 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.onl{font-size:14px;margin-left:6px}
+.addpk{display:block;width:100%;margin:2px 0 6px;padding:13px;border-radius:12px;background:var(--ac);color:#fff;font-weight:700;font-size:16px}.addpk:disabled{background:var(--card);color:var(--mut);border:1px solid var(--bd);font-weight:500}
 .row.xo{background:#fdf3c8;border-color:#ead58a}.row.xa{background:#e6f3ec;border-color:#bcdcc9}
 .row.lt.xo{background:#fef9e3}.row.lt.xa{background:#f1f8f4}
 @media (prefers-color-scheme:dark){.row.xo{background:#3d3412;border-color:#5c4e1b}.row.xa{background:#1a2e23;border-color:#2c4a39}.row.lt.xo{background:#2c2610}.row.lt.xa{background:#16241c}}
@@ -146,7 +148,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261212002909'; // bumped on every publish
+const VER='20261212013556'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -390,7 +392,7 @@ function render(){
   }).join('')+`<button class="clear">${st.cl==='home'?'Clear list':'Done — remove '+esc(st.lists.find(l=>l.id===st.cl).name)+' list'}</button>`;
   if(cur)renderStore();
 }
-let cur=null;
+let cur=null;const picked={};
 // ---------- usually bought here ----------
 st.hist=st.hist||{}; // name -> {store: count}
 let gotNow={}; // ticked this visit
@@ -410,20 +412,23 @@ function renderStore(){
    (()=>{
      // everything this store sells (catalog) + anything on the list it carries
      const cat=catalog().filter(x=>x.stores.includes(cur));
-     const L=N(),kOf=n=>{const m=match(n.name);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n.name)};
-     const byK={};L.forEach(n=>{byK[kOf(n)]=n;byK[norm(n.name)]=n});
-     const rows=cat.map(x=>({k:x.k,n:x.n,stores:x.stores,it:byK[x.k]}));
-     L.forEach(n=>{if(!rows.some(r=>r.it===n)&&storesOf(n).includes(cur))rows.push({k:kOf(n),n:n.name,stores:storesOf(n),it:n})});
+     const L=N().filter(x=>!x.got),kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
+     const onL=n=>L.some(x=>kOf(x.name)===kOf(n)||norm(x.name)===norm(n));
+     const rows=cat.map(x=>({n:x.n,k:x.k,stores:x.stores}));
+     L.forEach(n=>{if(!rows.some(r=>kOf(r.n)===kOf(n.name))&&storesOf(n).includes(cur))rows.push({n:n.name,k:kOf(n.name),stores:storesOf(n)})});
+     const P=picked[cur]=picked[cur]||new Set();
      const freq=r=>(st.hist[r.k]&&st.hist[r.k][cur])||0;
-     const sort=a=>a.sort((x,y)=>(!!y.it&&!y.it.got)-(!!x.it&&!x.it.got)||freq(y)-freq(x)||x.n.localeCompare(y.n));
-     const live=rows.filter(r=>!(r.it&&r.it.got));
-     const only=sort(live.filter(r=>r.stores.length===1)),also=sort(live.filter(r=>r.stores.length>1));
-     const cart=L.filter(x=>x.got&&x.gs===cur);
-     const row=r=>{const c=r.stores.length===1?' xo':' xa';return r.it?`<button class="row${c}" data-b="${r.it.id}">${esc(r.it.name)}<small class="ol">on list</small></button>`:`<button class="row lt${c}" data-add="${esc(r.n)}">${esc(r.n)}</button>`};
-     return (cart.length?`<div class="sub">In the list</div>`+cart.map(it=>`<button class="row on" data-b="${it.id}">${esc(it.name)}</button>`).join(''):'')+
+     const sort=a=>a.sort((x,y)=>onL(y.n)-onL(x.n)||freq(y)-freq(x)||x.n.localeCompare(y.n));
+     const free=rows.filter(r=>!P.has(r.n));
+     const only=sort(free.filter(r=>r.stores.length===1)),also=sort(free.filter(r=>r.stores.length>1));
+     const pk=rows.filter(r=>P.has(r.n)),todo=pk.filter(r=>!onL(r.n));
+     const mark=n=>onL(n)?' <span class="onl" title="On the shopping list">📋</span>':'';
+     const row=r=>`<button class="row${onL(r.n)?'':' lt'}${r.stores.length===1?' xo':' xa'}" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`;
+     return (pk.length?`<div class="sub">Picked</div>`+pk.map(r=>`<button class="row on" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`).join('')+
+         `<button class="addpk" ${todo.length?'':'disabled'}>${todo.length?`Add ${todo.length} to shopping list`:'All picked items are already on the list'}</button>`:'')+
        (only.length?`<div class="sub">Only at ${S[cur]}</div>`+only.map(row).join(''):'')+
        (also.length?`<div class="sub">Also sold here</div>`+also.map(row).join(''):'')+
-       (!only.length&&!also.length&&!cart.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
+       (!rows.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
 
 }
 function clearGot(){const n=st.needs.length;st.needs=st.needs.filter(x=>!x.got);if(st.needs.length!==n)save()}
@@ -707,6 +712,11 @@ $('#plan').onclick=e=>{
 $('#sv').onclick=e=>{
   if(e.target.closest('.back')){closeStore();return storesSheet()}
   if(e.target.closest('.pin'))return pinHere();
+  const pk=e.target.closest('[data-pk]');if(pk){const P=picked[cur]=picked[cur]||new Set(),n=pk.dataset.pk;P.has(n)?P.delete(n):P.add(n);renderStore();return}
+  if(e.target.closest('.addpk')){const P=picked[cur]||new Set();const names=[...P];if(!names.length)return;
+    const kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
+    names.forEach(n=>{if(!N().some(x=>!x.got&&kOf(x.name)===kOf(n)))st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,t:Date.now(),l:st.cl,pin:cur})});
+    picked[cur]=new Set();save();render();return}
   const ad=e.target.closest('[data-add]');if(ad){const n=ad.dataset.add;st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,t:Date.now(),l:st.cl,got:Date.now(),gs:cur,extra:1});logBuy(n,cur);save();render();return}
   const u=e.target.closest('[data-u]');if(u){const h=st.hist[u.dataset.u],n=h?h.n:u.textContent.trim();st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now(),pin:cur,l:st.cl});save();render();return}
   const b=e.target.closest('[data-b]');if(b)bought(b.dataset.b);
