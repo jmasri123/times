@@ -142,7 +142,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261211222031'; // bumped on every publish
+const VER='20261212000513'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -205,6 +205,7 @@ const CAT=[
  [['AL'],'mustard'],
  [['CW','AL'],'pickles'],
  [['CW'],'sauerkraut'],
+ [['SP'],'red sauerkraut'],
  [['CW','CB'],'tortillas','tortilla bread','wraps'],
  [['CW','CB'],'salmon'],
  [['AP'],'rice','basmati rice'],
@@ -506,7 +507,7 @@ const CG0={};
  ['Dairy & Eggs','milk eggs butter|greek yogurt|sliced cheese|cottage cheese'],
  ['Vegetables','ginger shalgam'],
  ['Bread','flatbread tortillas|sourdough bread|burger buns|taco shells'],
- ['Pantry','flour kimchi pickles sauerkraut ketchup mustard coffee rice|black beans|canned beans|tomato sauce|olive oil|avocado oil|protein pasta|balsamic vinegar|white vinegar|soy sauce'],
+ ['Pantry','flour kimchi pickles sauerkraut ketchup mustard coffee rice|black beans|canned beans|tomato sauce|red sauerkraut|olive oil|avocado oil|protein pasta|balsamic vinegar|white vinegar|soy sauce'],
  ['Snacks & Nuts','chocolate walnuts pistachios almonds|aussie bites|aussi bites|pita chips|tortilla chips|chocolate chips|cocoa powder'],
  ['Spices','spices'],
  ['Hygiene','shampoo conditioner toothpaste toothbrush toothbrushes deodorant soap floss razors mouthwash lotion sunscreen tampons pads diapers wipes|body wash|hand soap|dental floss|baby wipes|cotton swabs|q tips'],
@@ -614,7 +615,7 @@ const EMO={};
 ('apple🍎 apricot🍑 avocado🥑 banana🍌 blackberry🫐 blueberry🫐 cantaloupe🍈 cherry🍒 clementine🍊 coconut🥥 dragon fruit🐉 fig🟣 grapefruit🍊 grape🍇 guava🍐 honeydew🍈 kiwi🥝 lemon🍋 lime🍋‍🟩 mandarin🍊 mango🥭 melon🍈 nectarine🍑 orange🍊 papaya🥭 passion fruit🟣 peach🍑 pear🍐 persimmon🟠 pineapple🍍 plum🟣 pomegranate🔴 raspberry🍓 strawberry🍓 tangerine🍊 watermelon🍉 '+
  'tomato🍅 onion🧅 red onion🧅 potato🥔 sweet potato🍠 carrot🥕 cucumber🥒 lettuce🥬 spinach🥬 kale🥬 arugula🥬 pepper🫑 bell pepper🫑 jalapeno🌶️ garlic🧄 ginger🫚 cilantro🌿 parsley🌿 mint🌿 zucchini🥒 broccoli🥦 cauliflower🥦 cabbage🥬 celery🥬 mushroom🍄 eggplant🍆 corn🌽 green bean🫛 asparagus🌱 scallion🧅 green onion🧅 beet🟣 radish🔴 shalgam🟣 '+
  'meat🥩 chicken🍗 ribeye🥩 ground meat🥩 chuck roast🥩 chicken breast🍗 drumstick🍗 chicken wing🍗 flour🌾 salmon🐟 sardine🐟 mackerel🐟 albacore tuna🐟 milk🥛 egg🥚 butter🧈 greek yogurt🥣 sliced cheese🧀 cottage cheese🥣 sourdough bread🍞 flatbread🫓 tortilla🫓 burger bun🍔 taco shell🌮 '+
- 'black bean🫘 canned bean🥫 tomato sauce🥫 olive oil🫒 avocado oil🥑 protein pasta🍝 balsamic vinegar🍶 white vinegar🍶 soy sauce🍶 ketchup🍅 mustard🌭 pickle🥒 sauerkraut🥬 kimchi🌶️ coffee☕ rice🍚 '+
+ 'black bean🫘 canned bean🥫 tomato sauce🥫 olive oil🫒 avocado oil🥑 protein pasta🍝 balsamic vinegar🍶 white vinegar🍶 soy sauce🍶 ketchup🍅 mustard🌭 pickle🥒 sauerkraut🥬 red sauerkraut🥬 kimchi🌶️ coffee☕ rice🍚 '+
  'chocolate🍫 chocolate chip🍫 cocoa powder🍫 walnut🌰 pistachio🥜 almond🥜 pita chip🥨 tortilla chip🌮 aussie bite🍪 bleach🧴 trash bag🗑️ laundry stuff🧺 paper towel🧻 toilet paper🧻')
  .replace(/([a-z ]+?)(\p{Extended_Pictographic}[‍️\p{Extended_Pictographic}\u{1F3FB}-\u{1F3FF}\u{1F7E0}-\u{1F7EB}]*|[\u{1F7E0}-\u{1F7EB}])\s*/gu,(_,n,e)=>{EMO[n.trim()]=e;return ''});
 const CEMO={'Fruits':'🍎','Vegetables':'🥕','Meat & Fish':'🥩','Dairy & Eggs':'🥛','Bread':'🍞','Frozen':'🧊','Pantry':'🥫','Snacks & Nuts':'🥜','Spices':'🧂','Supplements':'💊','Hygiene':'🧼','Household':'🧻','Other':'🛒'};
