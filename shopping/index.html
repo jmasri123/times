@@ -91,6 +91,13 @@ h1{font-size:26px;margin:2px 2px 10px}
 body.store #sv{display:block}body.store #home{display:none}
 #iv{display:none}body.items #iv{display:block}body.items #home{display:none}
 #pv{display:none}body.pick #pv{display:block}body.pick #home{display:none}
+#cv{display:none}body.chk #cv{display:block}body.chk #home{display:none}
+.shop{display:block;width:calc(100% - 20px);margin:0 10px 11px;padding:12px;border-radius:12px;background:var(--ac);color:#fff;font-weight:700;font-size:16px}
+.ck{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--bd);border-radius:14px;padding:18px 14px;margin-bottom:8px;font-size:21px}
+.ck:before{content:'';flex:none;width:30px;height:30px;border-radius:99px;border:2.5px solid #c9c4b8;background:#fff}
+.ck.on:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/20px no-repeat;border-color:var(--ac)}
+.ck.on{opacity:.55}
+.ck.xo{background:#fdf3c8;border-color:#ead58a}.ck.xa{background:#e6f3ec;border-color:#bcdcc9}@media (prefers-color-scheme:dark){.ck.xo{background:#3d3412}.ck.xa{background:#1a2e23}}
 #rv{display:none}body.rec #rv{display:block}body.rec #home{display:none}
 #home .sh .pin{padding:7px 10px;font-size:14px}#home .sh{gap:6px}
 .rc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:8px;font-size:18px}
@@ -157,11 +164,12 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="iv"></div>
 <div id="pv"></div>
 <div id="rv"></div>
+<div id="cv"></div>
 </main>
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261212152634'; // bumped on every publish
+const VER='20261212163745'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -403,7 +411,7 @@ function render(){
     const status=shut?`<i>closed by then</i>`:o.closed&&o.n?`<i>closed now</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
     const list=o.pair?o.pair:o.kind==='p'?[]:o.kind==='t'?o.items.concat(o.sh):o.items,gray=o.pair?[]:o.kind==='p'?o.sh.concat(o.also):o.kind==='t'?[]:o.sh;
     const or=o.alt&&prevAlt===o.alt?'<div class="or">Or</div>':'';prevAlt=o.s;
-    return or+`<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.pair?o.pair.length:o.kind==='p'?o.sh.length+o.also.length:o.kind==='t'?o.n+o.sh.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip${o.pair&&x.stores.length===1?' y':''}" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}</div></div>`;
+    return or+`<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.pair?o.pair.length:o.kind==='p'?o.sh.length+o.also.length:o.kind==='t'?o.n+o.sh.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip${o.pair&&x.stores.length===1?' y':''}" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}</div>${o.s!=='AZ'?`<button class="shop" data-shop="${o.s}">🛒 Shop at ${S[o.s]}</button>`:''}</div>`;
   }).join('')+`<button class="clear">${st.cl==='home'?'Clear list':'Done — remove '+esc(st.lists.find(l=>l.id===st.cl).name)+' list'}</button>`;
   if(cur)renderStore();
 }
@@ -709,6 +717,25 @@ $('#rv').onclick=e=>{
   if(e.target.closest('#rgo')){const RL='home';const todo=r.items.filter(n=>!needOn(n,RL)&&rsel[n]!==false);if(!todo.length)return;rcur=null;document.body.classList.remove('rec');addText(todo.join(', '));scrollTo(0,0);return}
 };
 
+// ---------- shopping checklist ----------
+let shopAt=null;
+function startShop(s){shopAt=s;document.body.classList.add('chk');renderShop();scrollTo(0,0)}
+function renderShop(){
+  const its=N().filter(x=>storesOf(x).includes(shopAt));
+  const ex=its.filter(x=>storesOf(x).length===1),sh=its.filter(x=>storesOf(x).length>1);
+  const done=its.filter(x=>x.got).length;
+  const row=x=>`<button class="ck${storesOf(x).length===1?' xo':' xa'}${x.got?' on':''}" data-ck="${x.id}">${esc(x.name)}</button>`;
+  $('#cv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Shopping at ${S[shopAt]}</h1></div>`+
+    (its.length?(ex.length?`<div class="sub">Only here</div>`+ex.map(row).join(''):'')+(sh.length?`<div class="sub">Also sold elsewhere</div>`+sh.map(row).join(''):''):'<div class="empty">Nothing on the list for this store.</div>')+
+    `<div style="height:80px"></div><div class="pbar"><button class="ok" id="ckdone">${done?`Done — remove ${done} from the list`:'Done'}</button></div>`;
+}
+$('#cv').onclick=e=>{
+  const c=e.target.closest('[data-ck]');if(c){const it=st.needs.find(x=>x.id===c.dataset.ck);if(it){if(it.got){delete it.got;if(it.gs)logBuy(it.name,it.gs,-1);delete it.gs}else{it.got=Date.now();it.gs=shopAt;logBuy(it.name,shopAt)}save();renderShop()}return}
+  if(e.target.closest('#ckdone')||e.target.closest('.back')){
+    if(e.target.closest('#ckdone'))clearGot();
+    shopAt=null;document.body.classList.remove('chk');render();scrollTo(0,0)}
+};
+
 // ---------- bought + undo ----------
 let undo=null,tt;
 function bought(id){
@@ -752,6 +779,7 @@ autoFor($('#in'),$('#sug'),grow);
 $('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#add').requestSubmit()}});
 $('#add').onsubmit=e=>{e.preventDefault();$('#sug').innerHTML='';addText($('#in').value);$('#in').value='';grow();$('#in').blur()};
 $('#plan').onclick=e=>{
+  const sh=e.target.closest('[data-shop]');if(sh)return startShop(sh.dataset.shop);
   const xx=e.target.closest('[data-x]');if(xx){st.needs=st.needs.filter(n=>n.id!==xx.dataset.x);save();render();return}
   if(e.target.closest('.clear')){const L=st.lists.find(l=>l.id===st.cl);if(confirm(st.cl==='home'?'Clear the whole list and start from scratch?':'Done with the '+L.name+' list? It will be removed.')){st.needs=st.needs.filter(x=>LID(x)!==st.cl);if(st.cl!=='home'){st.lists=st.lists.filter(l=>l.id!==st.cl);st.cl='home'}save();render()}return}
   const lp=e.target.closest('[data-l]');if(lp){st.cl=lp.dataset.l;save();render();return}
