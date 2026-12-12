@@ -150,6 +150,13 @@ function seedTemplates(){
 
 /* ---------- state ---------- */
 let S;
+function relearn(){ // re-learn workout pace from saved sessions, taking optional burpees out
+  const L={power:80/estRaw(T('power'),T('power').ex),upper:80/estRaw(T('upper'),T('upper').ex)};
+  S.sessions.filter(x=>!x.seed&&x.dur&&x.sets&&x.sets.length&&T(x.wid)).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{
+    const t=T(x.wid);const raw=x.sets.reduce((a,e)=>a+e.done*(e.id==='kbw'?1:(t.burpees?3.3:2.6)),0);
+    if(raw<5)return;const f=Math.max(1,x.dur-((x.burpees||0)/10)*BURP_MIN)/raw;L[x.wid]=L[x.wid]?(L[x.wid]+f)/2:f});
+  S.learn=Object.assign(S.learn||{},L);
+}
 function load(){
   try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
   if(!S||!S.templates){
@@ -192,18 +199,16 @@ function load(){
     if(S.cur&&S.cur.wid==='power'){fix(S.cur.exs);const pr=S.cur.exs.filter(e=>e.pair==='lm');const n=Math.max(...pr.map(e=>e.sets));
       pr.forEach(e=>{e.sets=n;const k=(e.reps)+(S.cur.burpees&&!e.warm?1:0);while(e.done.length<n)e.done.push(Array(k).fill(false))})}
     S.v=9;save()}
-  if(S.v<11){ // re-learn workout pace from saved sessions, taking optional burpees out
-    const prior={power:80/estRaw(T('power'),T('power').ex),upper:80/estRaw(T('upper'),T('upper').ex)};
-    const L=Object.assign({},prior);
-    S.sessions.filter(x=>!x.seed&&x.dur&&x.sets&&x.sets.length&&T(x.wid)).sort((a,b)=>a.date<b.date?-1:1).forEach(x=>{
-      const t=T(x.wid);const raw=x.sets.reduce((a,e)=>a+e.done*(e.id==='kbw'?1:(t.burpees?3.3:2.6)),0);
-      if(raw<5)return;const f=Math.max(1,x.dur-((x.burpees||0)/10)*BURP_MIN)/raw;L[x.wid]=L[x.wid]?(L[x.wid]+f)/2:f});
-    S.learn=Object.assign(S.learn||{},L);S.v=11;save()}
+  if(S.v<11){relearn();S.v=11;save()}
   if(S.v<12){for(const id of ['cf_ymca','cf_altis']){const e=T(id)&&T(id).ex.find(x=>x.id==='slam');if(e){e.sets=1;e.note='1 lap = walk & slam there and back'}}
     if(S.cur&&/^cf_/.test(S.cur.wid))S.cur.exs.forEach(e=>{if(e.id==='slam'&&!e.done.slice(1).some(d=>d.some(Boolean))){e.sets=1;e.done=e.done.slice(0,1);e.note='1 lap = walk & slam there and back'}});
     S.v=12;save()}
   if(S.v<13){for(const id of ['cf_ymca','cf_altis']){const e=T(id)&&T(id).ex.find(x=>x.id==='rope');if(e)e.sets=4}
     if(S.cur&&/^cf_/.test(S.cur.wid))S.cur.exs.forEach(e=>{if(e.id==='rope'&&e.sets<4){e.sets=4;resize(e)}});S.v=13;save()}
+  if(S.v<14){ // Dec 12 CrossFit: add the sets done but not ticked (2 sled runs, 2 sled walks, 1 rope)
+    const x=S.sessions.find(z=>z.date==='2026-12-12'&&/^cf_/.test(z.wid));
+    if(x&&x.sets){const add={sprun:2,spw:2,rope:1};x.sets.forEach(e=>{if(add[e.id]){e.done+=add[e.id];e.planned=Math.max(e.planned,e.done)}});relearn()}
+    S.v=14;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
