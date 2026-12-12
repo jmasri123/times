@@ -548,7 +548,7 @@ document.addEventListener('click',ev=>{
     case 'bdone':case 'bskip':{const pb=pendingB(c);if(pb){const d=pb.e.done[pb.j];d[d.length-1]=a==='bdone'}save();render();break}
     case 'sides':{const e=c.exs[i];e.sides=!isSides(e);c.edited=true;save();render();break}
     case 'set':{const e=c.exs[i],d=e.done[s],k=i+'-'+s;
-      if(e.kind==='time'&&!setDone(e,d)){if(timers[k])delete timers[k];else timers[k]={end:Date.now()+e.secs*1000,ri:0};render();break}
+      if(timers[k])delete timers[k]; // timed sets now complete on tap, like the others
       {const on=!setDone(e,d);d.fill(on);if(hasB(e))d[d.length-1]=null}save();render();break}
     case 'setall':{const d=c.exs[i].done[s];const t=!d.every(Boolean);d.fill(t);save();render();break}
     case 'next':c.exs[i].next=v;save();render();break;
