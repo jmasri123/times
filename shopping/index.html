@@ -148,7 +148,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261212014039'; // bumped on every publish
+const VER='20261212014206'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -710,7 +710,7 @@ $('#plan').onclick=e=>{
   const c=e.target.closest('[data-id]');if(c){const it=st.needs.find(x=>x.id===c.dataset.id);it&&editSheet(it,false)}
 };
 $('#sv').onclick=e=>{
-  if(e.target.closest('.back')){closeStore();return storesSheet()}
+  if(e.target.closest('.back'))return closeStore();
   if(e.target.closest('.pin'))return pinHere();
   const pk=e.target.closest('[data-pk]');if(pk){const P=picked[cur]=picked[cur]||new Set(),n=pk.dataset.pk;P.has(n)?P.delete(n):P.add(n);renderStore();return}
   if(e.target.closest('.addpk')){const P=picked[cur]||new Set();const names=[...P];if(!names.length)return;
