@@ -49,6 +49,16 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.sc{display:flex;align-items:center;gap:8px;width:100%;padding:14px 4px 9px;margin-top:4px;border-bottom:1px solid var(--bd);font:700 13px system-ui;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.sc i{font-style:normal;font-weight:600;letter-spacing:0;margin-left:auto}
+.sc:after{content:'';width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px}
+.sc.on{color:var(--fg)}.sc.on:after{transform:rotate(45deg)}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}
+.sg .row,.sg .row.lt{margin:0;padding:10px 9px;gap:8px;font-size:16px;line-height:1.2}
+.sg .row:before{width:18px;height:18px}.sg .onl{font-size:12px;margin-left:auto}
+.sg .more{border:1px dashed var(--bd);border-radius:12px;padding:10px 9px;font-size:15px;font-weight:600;color:var(--ac);text-align:left}
+.lg{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:0 4px 2px}
+.lg span{width:12px;height:12px;border-radius:4px;border:1px solid}.lg .xa{margin-left:10px;background:#e6f3ec;border-color:#bcdcc9}.lg .xo{background:#fdf3c8;border-color:#ead58a}
 .onl{font-size:14px;margin-left:6px}
 .addpk{display:block;width:100%;margin:2px 0 6px;padding:13px;border-radius:12px;background:var(--ac);color:#fff;font-weight:700;font-size:16px}.addpk:disabled{background:var(--card);color:var(--mut);border:1px solid var(--bd);font-weight:500}
 .row.xo{background:#fdf3c8;border-color:#ead58a}.row.xa{background:#e6f3ec;border-color:#bcdcc9}
@@ -407,6 +417,7 @@ function usual(s){
   Object.entries(st.cat).forEach(([k,stores])=>{if(stores[0]===s&&!seen.has(k)){out.push({k,n:st.nm[k]||cap(k),c:0});seen.add(k)}});
   return out.filter(x=>!need.has(id(x.n))&&!need.has(x.k)).sort((a,b)=>b.c-a.c).slice(0,16);
 }
+const sopen={};
 function renderStore(){
   const {out}=plan();const o=out.find(o=>o.s===cur);
   const pinned=st.places.concat(PRESET).some(p=>p.s===cur);
@@ -428,8 +439,14 @@ function renderStore(){
      const row=r=>`<button class="row${onL(r.n)?'':' lt'}${r.stores.length===1?' xo':' xa'}" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`;
      return (pk.length?`<div class="sub">Picked</div>`+pk.map(r=>`<button class="row on" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`).join('')+
          `<button class="addpk" ${todo.length?'':'disabled'}>${todo.length?`Add ${todo.length} to the main shopping list`:'All picked items are already on the main list'}</button>`:'')+
-       (only.length?`<div class="sub">Only at ${S[cur]}</div>`+only.map(row).join(''):'')+
-       (also.length?`<div class="sub">Also sold here</div>`+also.map(row).join(''):'')+
+       (()=>{if(!free.length)return'';
+         const g={};sort(free).forEach(r=>{const c=catOf(r.k,r.n);(g[c]=g[c]||[]).push(r)});
+         const so=sopen[cur]=sopen[cur]||{};
+         return `<div class="lg"><span class="xo"></span>Only here<span class="xa"></span>Also elsewhere</div>`+
+          CATS.filter(c=>g[c]).map(c=>{const rs=g[c],nl=rs.filter(r=>onL(r.n)).length,m=so[c]||(nl?'list':'shut'),
+             vis=m==='all'?rs:m==='list'?rs.filter(r=>onL(r.n)):[],more=rs.length-vis.length;
+           return `<button class="sc${m!=='shut'?' on':''}" data-sc="${c}" data-m="${m}" data-nl="${nl}"><span>${c}</span><i>${nl?`📋 ${nl} · `:''}${rs.length}</i></button>`+
+            (m!=='shut'?`<div class="sg">${vis.map(row).join('')}${more?`<button class="more" data-more="${c}">+ ${more} more</button>`:''}</div>`:'')}).join('')})()+
        (!rows.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
 
 }
@@ -714,6 +731,7 @@ $('#plan').onclick=e=>{
 $('#sv').onclick=e=>{
   if(e.target.closest('.back'))return closeStore();
   if(e.target.closest('.pin'))return pinHere();
+  const sc=e.target.closest('[data-sc]'),mo=e.target.closest('[data-more]');if(sc||mo){const so=sopen[cur]=sopen[cur]||{};if(mo)so[mo.dataset.more]='all';else so[sc.dataset.sc]=sc.dataset.m!=='shut'?'shut':+sc.dataset.nl?'list':'all';renderStore();return}
   const pk=e.target.closest('[data-pk]');if(pk){const P=picked[cur]=picked[cur]||new Set(),n=pk.dataset.pk;P.has(n)?P.delete(n):P.add(n);renderStore();return}
   if(e.target.closest('.addpk')){const P=picked[cur]||new Set();const names=[...P];if(!names.length)return;
     const kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
