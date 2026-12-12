@@ -148,7 +148,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261212013556'; // bumped on every publish
+const VER='20261212014039'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -412,7 +412,7 @@ function renderStore(){
    (()=>{
      // everything this store sells (catalog) + anything on the list it carries
      const cat=catalog().filter(x=>x.stores.includes(cur));
-     const L=N().filter(x=>!x.got),kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
+     const L=st.needs.filter(x=>!x.got&&LID(x)==='home'),kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
      const onL=n=>L.some(x=>kOf(x.name)===kOf(n)||norm(x.name)===norm(n));
      const rows=cat.map(x=>({n:x.n,k:x.k,stores:x.stores}));
      L.forEach(n=>{if(!rows.some(r=>kOf(r.n)===kOf(n.name))&&storesOf(n).includes(cur))rows.push({n:n.name,k:kOf(n.name),stores:storesOf(n)})});
@@ -425,7 +425,7 @@ function renderStore(){
      const mark=n=>onL(n)?' <span class="onl" title="On the shopping list">📋</span>':'';
      const row=r=>`<button class="row${onL(r.n)?'':' lt'}${r.stores.length===1?' xo':' xa'}" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`;
      return (pk.length?`<div class="sub">Picked</div>`+pk.map(r=>`<button class="row on" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`).join('')+
-         `<button class="addpk" ${todo.length?'':'disabled'}>${todo.length?`Add ${todo.length} to shopping list`:'All picked items are already on the list'}</button>`:'')+
+         `<button class="addpk" ${todo.length?'':'disabled'}>${todo.length?`Add ${todo.length} to the main shopping list`:'All picked items are already on the main list'}</button>`:'')+
        (only.length?`<div class="sub">Only at ${S[cur]}</div>`+only.map(row).join(''):'')+
        (also.length?`<div class="sub">Also sold here</div>`+also.map(row).join(''):'')+
        (!rows.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
@@ -715,7 +715,7 @@ $('#sv').onclick=e=>{
   const pk=e.target.closest('[data-pk]');if(pk){const P=picked[cur]=picked[cur]||new Set(),n=pk.dataset.pk;P.has(n)?P.delete(n):P.add(n);renderStore();return}
   if(e.target.closest('.addpk')){const P=picked[cur]||new Set();const names=[...P];if(!names.length)return;
     const kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
-    names.forEach(n=>{if(!N().some(x=>!x.got&&kOf(x.name)===kOf(n)))st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,t:Date.now(),l:st.cl,pin:cur})});
+    names.forEach(n=>{if(!st.needs.some(x=>!x.got&&LID(x)==='home'&&kOf(x.name)===kOf(n)))st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,t:Date.now(),l:'home',pin:cur})});
     picked[cur]=new Set();save();render();return}
   const ad=e.target.closest('[data-add]');if(ad){const n=ad.dataset.add;st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,t:Date.now(),l:st.cl,got:Date.now(),gs:cur,extra:1});logBuy(n,cur);save();render();return}
   const u=e.target.closest('[data-u]');if(u){const h=st.hist[u.dataset.u],n=h?h.n:u.textContent.trim();st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cap(n),t:Date.now(),pin:cur,l:st.cl});save();render();return}
