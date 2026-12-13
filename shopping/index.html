@@ -169,7 +169,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261212173715'; // bumped on every publish
+const VER='20261213133036'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -244,6 +244,7 @@ const PRESET=[{s:'CW',lat:28.4959,lng:-81.4238,r:500},{s:'CB',lat:28.404,lng:-81
 const KEY='shop.v1';
 let st;try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 st=Object.assign({needs:[],cat:{},places:[],nm:{}},st||{});st.nm=st.nm||{};st.al=st.al||{};
+if(!st.fix2){st.places=[];st.fix2=1;try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
 st.lists=st.lists||[{id:'home',name:'Home'}];st.cl=st.cl||'home';if(!st.lists.some(l=>l.id===st.cl))st.cl='home';
 const LID=x=>x.l||'home';const N=()=>st.needs.filter(x=>LID(x)===st.cl);
 if(st.lists.length>1||st.needs.some(x=>LID(x)!=='home')){const seen=new Set();st.needs=st.needs.filter(x=>{const k=String(x.name).toLowerCase().trim();if(seen.has(k))return false;seen.add(k);delete x.l;return true});st.lists=[{id:'home',name:'Home'}];st.cl='home';try{localStorage.setItem('shop.v1',JSON.stringify(st))}catch(e){}}
@@ -463,7 +464,8 @@ function renderStore(){
 }
 function clearGot(){const n=st.needs.length;st.needs=st.needs.filter(x=>!x.got);if(st.needs.length!==n)save()}
 function openStore(s){if(cur!==s){gotNow={};clearGot()}cur=s;document.body.classList.add('store');renderStore();scrollTo(0,0)}
-function closeStore(){clearGot();cur=null;document.body.classList.remove('store');render()}
+let autoOpened=null;
+function closeStore(){if(autoOpened&&autoOpened===cur){st.snooze={s:cur,until:Date.now()+3*3600e3};save()}autoOpened=null;clearGot();cur=null;document.body.classList.remove('store');render()}
 
 // ---------- adding ----------
 let queue=[];
@@ -529,7 +531,7 @@ function hereSheet(){
   const box=$('#sheet>div');
   box.innerHTML=`<h2>Which store are you in?</h2><p>Any branch. The app remembers this spot.</p><div class="stores">${ORDER.filter(s=>s!=='AZ').map(s=>`<button data-t="${s}">${S[s]}</button>`).join('')}<button data-t="HOME">🏠 Home address</button></div>`;
   $('#sheet').classList.add('on');
-  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');if(t.dataset.t==='HOME'){const a=prompt('Home address (kept on this phone only)',st.homes[0]||'');if(a===null)return;st.homes=a.trim()?[a.trim()]:[];st.hi=0;save();render();return}openStore(t.dataset.t);pinHere()};
+  box.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;$('#sheet').classList.remove('on');if(t.dataset.t==='HOME'){const a=prompt('Home address (kept on this phone only)',st.homes[0]||'');if(a===null)return;st.homes=a.trim()?[a.trim()]:[];st.hi=0;save();render();return}openStore(t.dataset.t)};
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').classList.remove('on')};
 }
 $('#here').onclick=hereSheet;
@@ -830,7 +832,9 @@ function autoStore(){
     here=[p.coords.latitude,p.coords.longitude];if(!cur)render();
     let best=null,bd=1e9;
     for(const q of st.places.concat(PRESET)){const d=dist(p.coords.latitude,p.coords.longitude,q.lat,q.lng);if(d<(q.r||300)&&d<bd){bd=d;best=q.s}}
-    if(best&&!cur&&!$('#sheet').classList.contains('on'))openStore(best);
+    const sn=st.snooze;if(best&&sn&&sn.s===best&&Date.now()<sn.until)best=null;
+    if(best&&p.coords.accuracy>150)best=null;
+    if(best&&!cur&&!$('#sheet').classList.contains('on')&&!document.body.className.match(/items|pick|rec|chk/)){openStore(best);autoOpened=best}
   },()=>{},{maximumAge:60000,timeout:8000});
 }
 document.addEventListener('visibilitychange',autoStore);
