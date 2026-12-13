@@ -169,7 +169,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261213133036'; // bumped on every publish
+const VER='20261213133455'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -451,14 +451,8 @@ function renderStore(){
      const row=r=>`<button class="row${onL(r.n)?'':' lt'}${r.stores.length===1?' xo':' xa'}" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`;
      return (pk.length?`<div class="sub">Picked</div>`+pk.map(r=>`<button class="row on" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`).join('')+
          `<button class="addpk" ${todo.length?'':'disabled'}>${todo.length?`Add ${todo.length} to the main shopping list`:'All picked items are already on the main list'}</button>`:'')+
-       (()=>{const ex=free.filter(r=>r.stores.length===1);if(!ex.length)return'<div class="empty">No products sold only here.</div>';
-         const g={};sort(ex).forEach(r=>{const c=catOf(r.k,r.n);(g[c]=g[c]||[]).push(r)});
-         const so=sopen[cur]=sopen[cur]||{};
-         return `<div class="sub">Only at ${S[cur]}</div>`+
-          CATS.filter(c=>g[c]).map(c=>{const rs=g[c],nl=rs.filter(r=>onL(r.n)).length,m=so[c]||(nl?'list':'shut'),
-             vis=m==='all'?rs:m==='list'?rs.filter(r=>onL(r.n)):[],more=rs.length-vis.length;
-           return `<button class="sc${m!=='shut'?' on':''}" data-sc="${c}" data-m="${m}" data-nl="${nl}"><span>${c}</span><i>${nl?`📋 ${nl} · `:''}${rs.length}</i></button>`+
-            (m!=='shut'?`<div class="sg">${vis.map(row).join('')}${more?`<button class="more" data-more="${c}">+ ${more} more</button>`:''}</div>`:'')}).join('')})()+
+       (()=>{const ex=free.filter(r=>r.stores.length===1).sort((x,y)=>x.n.localeCompare(y.n));if(!ex.length)return'<div class="empty">No products sold only here.</div>';
+         return `<div class="sub">Only at ${S[cur]}</div>`+ex.map(row).join('')})()+
        (!rows.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
 
 }
