@@ -169,13 +169,13 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261213133455'; // bumped on every publish
+const VER='20261214200943'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 const MIN=3; // items that make a trip worth it
 const S={CW:'Costco Warehouse',CB:'Costco Business Center',SP:'Sprouts',AL:'Aldi',WM:'Walmart',AP:'Apna Bazaar',AZ:'Amazon'};
-const ORDER=['CW','CB','SP','AL','WM','AP','AZ'];
+const ORDER=['CB','CW','SP','AL','WM','AP','AZ']; // Business Center first: closer drive
 // [stores in preference order, names/aliases...]
 const CAT=[
  [['CB'],'meat','ribeye','ground meat','chuck roast','ribeye steak','rib eye','chuck','beef','ground beef','lamb','steak','kefta','veal','goat'],
@@ -304,7 +304,7 @@ function segment(chunk){
 
 // ---------- plan ----------
 function plan(){
-  const items=N().filter(it=>!it.got).map(it=>{const ss=storesOf(it);return {it,stores:it.pin&&ss.includes(it.pin)?[it.pin,...ss.filter(x=>x!==it.pin)]:it.pin?[it.pin,...ss]:ss}});
+  const items=N().filter(it=>!it.got).map(it=>{const ss=[...storesOf(it)].sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b));return {it,stores:it.pin&&ss.includes(it.pin)?[it.pin,...ss.filter(x=>x!==it.pin)]:it.pin?[it.pin,...ss]:ss}});
   // try every combination of stores; keep the one that covers the most items with the fewest stops
   const shut=new Set(ORDER.filter(s=>s!=='AZ'&&typeof openAt==='function'&&!openAt(s,Date.now()+20*6e4)));
   const drv=ORDER.filter(s=>s!=='AZ'&&!shut.has(s));let best=null;
