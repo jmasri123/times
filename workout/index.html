@@ -223,6 +223,13 @@ function load(){
     S.v=14;save()}
   if(S.v<15){const f=e=>{if(e.id==='rope')e.rest=60};S.templates.forEach(t=>t.ex.forEach(f));if(S.cur)S.cur.exs.forEach(f);S.v=15;save()}
   if(S.v<16){const f=e=>{if(e.id==='slam')e.note=''};S.templates.forEach(t=>t.ex.forEach(f));if(S.cur)S.cur.exs.forEach(f);S.v=16;save()}
+  if(S.v<17){ // Lower Body: "Sled walk" becomes Front Sled Push (90→135→180) + Back Sled Pull (135→90)
+    const FP=()=>E('fsp','Front Sled Push',3,1,180,{kind:'count',rl:'push',loads:[90,135,180],step:10}),BP=()=>E('bsp','Back Sled Pull',2,1,135,{kind:'count',rl:'pull',loads:[135,90],step:10});
+    const fix=(list,src)=>{const i=list.findIndex(e=>/^sled walk$/i.test(e.name.trim()));if(i<0||list.some(e=>e.id==='fsp'))return false;
+      if(list[i].done&&list[i].done.some(d=>d.some(Boolean)))return false;
+      const a=FP(),b=BP();if(src){[a,b].forEach(x=>{x.src=src;x.max=x.sets;x.done=Array.from({length:x.sets},()=>[false])})}
+      list.splice(i,1,a,b);return true};
+    S.templates.forEach(t=>fix(t.ex));if(S.cur)fix(S.cur.exs,S.cur.wid);S.v=17;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
@@ -393,7 +400,7 @@ function sessionView(){
     {const n=bubbles(e,c.burpees);e.done=e.done.map(d=>d.length===n?d:d.length===n+1?d.slice(0,n):Array(n).fill(d.every(Boolean)))}
     const sd=e.done.map(d=>setDone(e,d));const all=sd.length&&sd.every(Boolean);
     h+=`<div class="card ex ${all?'alld':''}"><div class="exh"><div><b>${esc(e.name)}</b>${e.leg?' <span class="tag bad">knee test</span>':''}</div>${editMode?`<span class="row" style="gap:6px"><button class="ghost" style="padding:6px 12px" data-act="mv" data-i="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button class="ghost" style="padding:6px 12px" data-act="mv" data-i="${ei}" data-d="1" ${ei<c.exs.length-1?"":"disabled"}>▼</button></span>`:`<span class="mut">${sd.filter(Boolean).length}/${e.sets}</span>`}</div>
-    ${e.load||e.note?`<div class="meta">${e.load?'<b>'+e.load+' '+esc(e.unit)+'</b>':''}${e.note?(e.load?' · ':'')+esc(e.note):''}</div>`:''}`;
+    ${e.load||e.note?`<div class="meta">${e.loads?'<b>'+e.loads.join(' → ')+' '+esc(e.unit)+'</b>':e.load?'<b>'+e.load+' '+esc(e.unit)+'</b>':''}${e.note?(e.load?' · ':'')+esc(e.note):''}</div>`:''}`;
     if(editMode){
       h+=`<div class="edrow">${stepper('Sets',ei,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',ei,'secs',e.secs):e.kind==='reps'?stepper('Reps',ei,'reps',e.reps):''}${e.load||e.unit?stepper('Load '+esc(e.unit),ei,'load',e.load):''}<button class="ghost" data-act="sides" data-i="${ei}">${isSides(e)?'L/R split: on':'L/R split: off'}</button><button class="x" data-act="rm" data-i="${ei}">Remove</button></div>`;
     }
@@ -402,7 +409,7 @@ function sessionView(){
     h+=`<div class="sets">${e.done.map((d,si)=>{const k=ei+'-'+si,run=e.kind==='time'&&timers[k];
       const B=hasB(e);
       const top=LR?`<div class="top"><b>${si+1}</b></div><div class="lrr">${['L','R'].map((x,j)=>`<button class="${d[j]?'on':''}" data-act="side" data-i="${ei}" data-s="${si}" data-v="${j}">${x}</button>`).join('')}</div>`
-        :`<button class="top" data-act="set" data-i="${ei}" data-s="${si}"><b>${si+1}</b><small ${run?`id="t${k}"`:''}>${run?'…':sd[si]?'✓':esc(sub)}</small></button>`;
+        :`<button class="top" data-act="set" data-i="${ei}" data-s="${si}"><b>${si+1}</b><small ${run?`id="t${k}"`:''}>${run?'…':sd[si]?'✓':e.loads?(e.loads[si]??e.loads[e.loads.length-1])+' lb':esc(sub)}</small></button>`;
       const bv=B?d[d.length-1]:undefined,pend=B&&sd[si]&&bv==null;
       const bs=B?`<button class="bs ${sd[si]&&bv===false?'skip':''} ${pend?'pend':''}" data-act="bur" data-i="${ei}" data-s="${si}">${!sd[si]?'+'+c.burpees+' B':pend?'Do '+c.burpees+' B':bv?c.burpees+' B ✓':'no B'}</button>`:'';
       return `<div class="sb ${sd[si]?'on':''} ${run?'run':''}">${top}${bs}</div>`}).join('')}<button class="sb addset" data-act="addset" data-i="${ei}"><b>+</b><small>set</small></button></div>`;
@@ -439,7 +446,7 @@ function tplView(){
 
    ${t.id==='lower'?`<label class="row" style="gap:3px"><input type="checkbox" data-tp="1" data-t="${ti}" ${t.paused?'checked':''}>Paused (knee — legs run one at a time in Core)</label>`:''}</div>
    <div class="er ${t.cat==='strength'?'s5':''} mut" style="font-size:11px"><span></span><span>Exercise${t.cat==='strength'?' · all 5×5':''}</span>${t.cat==='strength'?'':'<span>Sets</span><span>Reps</span>'}<span>Load</span><span></span></div>
-   ${t.ex.map((e,ei)=>`<div class="er ${t.cat==='strength'?'s5':''}"><span class="mv"><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="1" ${ei<t.ex.length-1?"":"disabled"}>▼</button></span><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}" placeholder="New exercise">${t.cat==='strength'?'':`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}>`}<input type="number" step="any" data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
+   ${t.ex.map((e,ei)=>`<div class="er ${t.cat==='strength'?'s5':''}"><span class="mv"><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="1" ${ei<t.ex.length-1?"":"disabled"}>▼</button></span><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}" placeholder="New exercise">${t.cat==='strength'?'':`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}>`}<input ${e.loads?'type="text" inputmode="decimal"':'type="number" step="any"'} data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.loads?e.loads.join(','):e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
    <button class="ghost" style="margin-top:6px" data-act="tadd" data-t="${ti}">+ Exercise</button></div>`).join('')+
    `<p class="mut">Changes here apply from the next session. Reps column shows seconds for timed moves.</p>`;
 }
@@ -653,7 +660,8 @@ document.addEventListener('change',ev=>{
   if(el.dataset.tf){t[el.dataset.tf]=el.dataset.tf==='name'?el.value:(+el.value||0)}
   else if(el.dataset.tg){const g=el.dataset.tg;t.gyms=el.checked?[...new Set([...t.gyms,g])]:t.gyms.filter(x=>x!==g)}
   else if(el.dataset.tp){t.paused=el.checked}
-  else if(el.dataset.ef){const e=t.ex[+el.dataset.e],f=el.dataset.ef;e[f]=f==='name'?el.value:(f==='load'?(parseFloat(el.value)||0):Math.max(1,parseInt(el.value)||1))}
+  else if(el.dataset.ef==='load'&&/,/.test(el.value)){const e=t.ex[+el.dataset.e];e.loads=el.value.split(',').map(x=>parseFloat(x)).filter(x=>x>0);e.load=e.loads[e.loads.length-1]||0;if(!e.loads.length)delete e.loads}
+  else if(el.dataset.ef){const e=t.ex[+el.dataset.e],f=el.dataset.ef;if(f==='load')delete e.loads;e[f]=f==='name'?el.value:(f==='load'?(parseFloat(el.value)||0):Math.max(1,parseInt(el.value)||1))}
   save();
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='session')render()});
