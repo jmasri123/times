@@ -226,7 +226,7 @@ function load(){
   if(S.v<15){const f=e=>{if(e.id==='rope')e.rest=60};S.templates.forEach(t=>t.ex.forEach(f));if(S.cur)S.cur.exs.forEach(f);S.v=15;save()}
   if(S.v<16){const f=e=>{if(e.id==='slam')e.note=''};S.templates.forEach(t=>t.ex.forEach(f));if(S.cur)S.cur.exs.forEach(f);S.v=16;save()}
   if(S.v<17){ // Lower Body: "Sled walk" becomes Front Sled Push (90→135→180) + Back Sled Pull (135→90)
-    const FP=()=>E('fsp','Front Sled Push',3,1,180,{kind:'count',rl:'push',loads:[90,135,180],step:10}),BP=()=>E('bsp','Back Sled Pull',2,1,135,{kind:'count',rl:'pull',loads:[135,90],step:10});
+    const FP=()=>E('fsp','Front Sled Push',3,1,180,{kind:'count',rl:'push',loads:[90,135,180],step:10,pair:'S'}),BP=()=>E('bsp','Back Sled Pull',2,1,135,{kind:'count',rl:'pull',loads:[90,135],step:10,pair:'S'});
     const fix=(list,src)=>{const i=list.findIndex(e=>/^sled walk$/i.test(e.name.trim()));if(i<0||list.some(e=>e.id==='fsp'))return false;
       if(list[i].done&&list[i].done.some(d=>d.some(Boolean)))return false;
       const a=FP(),b=BP();if(src){[a,b].forEach(x=>{x.src=src;x.max=x.sets;x.done=Array.from({length:x.sets},()=>[false])})}
@@ -238,6 +238,11 @@ function load(){
       U.ex=got.concat(U.ex.filter(x=>!got.includes(x)))}
     S.v=18;save()}
   if(S.v<19){const L=T('lower'),C=T('core');if(L)L.paused=false;if(C)delete C.leg;S.v=19;save()}
+  if(S.v<20){ // sled: push 90 / drag 90 / push 135 / drag 135 / push 180, shown as one pair
+    const fix=list=>{const f=list.find(e=>e.id==='fsp'),d=list.find(e=>e.id==='bsp');if(!f||!d)return;
+      if(d.done&&d.done.some(x=>x.some(Boolean)))return;f.pair='S';d.pair='S';d.loads=[90,135];d.load=135;
+      const i=list.indexOf(d);list.splice(i,1);list.splice(list.indexOf(f)+1,0,d)};
+    S.templates.forEach(t=>fix(t.ex));if(S.cur)fix(S.cur.exs);S.v=20;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
