@@ -100,6 +100,7 @@ h1{font-size:24px;margin:4px 2px 10px}
 .bplus.go{background:var(--bad)}
 .bplus{background:var(--ac);color:#fff;font-weight:700;border-radius:99px;padding:8px 14px;font-size:16px}
 .bcount{border:1px solid var(--bd);border-radius:99px;padding:8px 12px;font-size:16px;font-weight:700}
+.pairsep{text-align:center;color:var(--mut);font-size:16px;border-top:1px dashed var(--bd);margin:10px -12px 6px;line-height:0;padding-top:0}
 .meta{font-size:19px;color:var(--mut);margin-top:1px}
 .meta b{color:var(--fg);font-size:22px}
 .nx{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin:4px 0 2px}
@@ -155,7 +156,7 @@ function seedTemplates(){
   {id:'power',name:'Power',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),E('cp','Clean & Press',3,10,40),E('box','Box Jumps',5,10,60,{unit:'cm',note:'min 60 · max 86 cm'}),E('lmsq','Landmine Squats',5,5,45,{pair:'lm'}),E('lmsw','Landmine Swings',5,10,20,{pair:'lm'})]},
   {id:'cf_ymca',name:'CrossFit',cat:'hiit',gyms:['ymca'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',2,135,'run'),sled('spw','Sled Push Walk',1,180,'walk'),sled('slw','Sled Pull Walk',1,180,'walk'),E('slam','Ball Slams',1,1,25,{kind:'count',rl:'lap'}),E('rope','Battle Rope',4,1,0,{kind:'time',secs:30,rest:60,unit:''})]},
   {id:'cf_altis',name:'CrossFit',cat:'hiit',gyms:['altis'],burpees:10,ex:[WARM(),sled('sprun','Sled Push Run',4,135,'run'),sled('spw','Sled Push Walk',2,180,'walk'),sled('slw','Sled Pull Walk',2,180,'walk'),E('ski','Ski',3,1,0,{kind:'time',secs:60,unit:''}),E('slam','Ball Slams',1,1,25,{kind:'count',rl:'lap'}),E('rope','Battle Rope',4,1,0,{kind:'time',secs:30,rest:60,unit:''})]},
-  {id:'upper',name:'Upper Body',cat:'strength',gyms:['ymca','altis'],ex:[E('bench','Bench Press',5,5,55),E('ohp','Overhead Press',5,5,45),E('rowu','Back Row Up',5,5,50),E('rowd','Back Row Down',5,5,50),E('bi','Biceps',5,5,35),E('tri','Triceps Push-down',5,5,80)]},
+  {id:'upper',name:'Upper Body',cat:'strength',gyms:['ymca','altis'],ex:[E('bench','Bench Press',5,5,55,{pair:'A'}),E('rowd','Back Row Down',5,5,50,{pair:'A'}),E('ohp','Overhead Press',5,5,45,{pair:'B'}),E('rowu','Back Row Up',5,5,50,{pair:'B'}),E('tri','Triceps Push-down',5,5,80,{pair:'C'}),E('bi','Biceps',5,5,35,{pair:'C'})]},
   {id:'core',name:'Core',cat:'core',gyms:['ymca','altis'],leg:true,ex:[WARM(),E('kb1','KB Swings 1-hand',5,10,40,{sides:false}),E('lmsw','Landmine Swings',5,5,25),E('lat','Lateral Pull',5,5,40,{gyms:['ymca']}),E('band','Lateral Band Pull',5,10,0,{gyms:['altis'],unit:''}),E('twist','Russian Twist',5,20,15,{note:'slam ball'})]},
   {id:'lower',name:'Lower Body',cat:'strength',gyms:['ymca','altis'],paused:true,ex:[E('goblet','Goblet Squats',5,5,50),E('hack','Hack Squat',5,5,70,{note:'each side'}),E('ham','Hamstrings',5,5,25,{note:'each side'}),E('lext','Leg Extension',5,5,50),E('lpress','Leg Press',5,5,50),E('bulg','Bulgarian Squats',5,5,12,{note:'each dumbbell',step:3}),E('calf','Calves',5,5,70,{note:'total'})]}
 ]}
@@ -230,6 +231,11 @@ function load(){
       const a=FP(),b=BP();if(src){[a,b].forEach(x=>{x.src=src;x.max=x.sets;x.done=Array.from({length:x.sets},()=>[false])})}
       list.splice(i,1,a,b);return true};
     S.templates.forEach(t=>fix(t.ex));if(S.cur)fix(S.cur.exs,S.cur.wid);S.v=17;save()}
+  if(S.v<18){ // Upper Body in push/pull pairs (weights unchanged)
+    const U=T('upper');if(U){const order=[['bench','A'],['rowd','A'],['ohp','B'],['rowu','B'],['tri','C'],['bi','C']];
+      const got=order.map(([id,p])=>{const e=U.ex.find(x=>x.id===id);if(e)e.pair=p;return e}).filter(Boolean);
+      U.ex=got.concat(U.ex.filter(x=>!got.includes(x)))}
+    S.v=18;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
@@ -399,7 +405,8 @@ function sessionView(){
   c.exs.forEach((e,ei)=>{
     {const n=bubbles(e,c.burpees);e.done=e.done.map(d=>d.length===n?d:d.length===n+1?d.slice(0,n):Array(n).fill(d.every(Boolean)))}
     const sd=e.done.map(d=>setDone(e,d));const all=sd.length&&sd.every(Boolean);
-    h+=`<div class="card ex ${all?'alld':''}"><div class="exh"><div><b>${esc(e.name)}</b>${e.leg?' <span class="tag bad">knee test</span>':''}</div>${editMode?`<span class="row" style="gap:6px"><button class="ghost" style="padding:6px 12px" data-act="mv" data-i="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button class="ghost" style="padding:6px 12px" data-act="mv" data-i="${ei}" data-d="1" ${ei<c.exs.length-1?"":"disabled"}>▼</button></span>`:`<span class="mut">${sd.filter(Boolean).length}/${e.sets}</span>`}</div>
+    const prevSame=ei>0&&e.pair&&c.exs[ei-1].pair===e.pair,nextSame=e.pair&&c.exs[ei+1]&&c.exs[ei+1].pair===e.pair;
+    h+=prevSame?`<div class="pairsep">⇅</div>`:`<div class="card ex ${all&&!nextSame?'alld':''}">`;h+=`<div class="exh"><div><b>${esc(e.name)}</b>${e.leg?' <span class="tag bad">knee test</span>':''}</div>${editMode?`<span class="row" style="gap:6px"><button class="ghost" style="padding:6px 12px" data-act="mv" data-i="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button class="ghost" style="padding:6px 12px" data-act="mv" data-i="${ei}" data-d="1" ${ei<c.exs.length-1?"":"disabled"}>▼</button></span>`:`<span class="mut">${sd.filter(Boolean).length}/${e.sets}</span>`}</div>
     ${(e.load&&!e.loads)||e.note?`<div class="meta">${e.load&&!e.loads?'<b>'+e.load+' '+esc(e.unit)+'</b>':''}${e.note?(e.load&&!e.loads?' · ':'')+esc(e.note):''}</div>`:''}`;
     if(editMode){
       h+=`<div class="edrow">${stepper('Sets',ei,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',ei,'secs',e.secs):e.kind==='reps'?stepper('Reps',ei,'reps',e.reps):''}${e.load||e.unit?stepper('Load '+esc(e.unit),ei,'load',e.load):''}<button class="ghost" data-act="sides" data-i="${ei}">${isSides(e)?'L/R split: on':'L/R split: off'}</button><button class="x" data-act="rm" data-i="${ei}">Remove</button></div>`;
@@ -416,7 +423,7 @@ function sessionView(){
     if(e.kind==='time'&&e.rest&&!all&&!(IV&&IV.ei===ei))h+=`<button class="big" style="margin-top:8px" data-act="ivstart" data-i="${ei}">▶ Start ${e.sets-sd.filter(Boolean).length}×${e.secs}s · ${e.rest}s rest</button>`;
     if(false&&all&&e.load){ /* next-time weight prompt removed: change weights in Edit instead */const up=+(e.load+e.step).toFixed(1);
       h+=`<div class="nx">Next time? <button class="${e.next==='same'?'on':''}" data-act="next" data-i="${ei}" data-v="same">Same ${e.load}</button><button class="${e.next==='up'?'on':''}" data-act="next" data-i="${ei}" data-v="up">+${e.step} → ${up} ${esc(e.unit)}</button></div>`}
-    h+=`</div>`;
+    if(!nextSame)h+=`</div>`;
   });
   h+=`<button class="ghost" style="width:100%;padding:12px" data-act="addex">+ Add exercise</button>`;
   if(IV)h+=`<div style="height:120px"></div><div class="bbar ivbar ${IV.idx>=0&&IV.P[IV.idx]?IV.P[IV.idx].t:'ready'}" id="ivbar"><div><div id="ivlab" class="ivlab">Get set</div><div class="mut" id="ivsub"></div></div><span id="ivnum" class="ivnum">5</span><button class="ghost" data-act="ivstop">Stop</button></div>`;
