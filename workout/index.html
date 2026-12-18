@@ -246,6 +246,7 @@ function load(){
     S.templates.forEach(t=>fix(t.ex));if(S.cur)fix(S.cur.exs);S.v=20;save()}
   if(S.v<21){const f=e=>{if(e.id==='rope')e.rest=45};S.templates.forEach(t=>t.ex.forEach(f));if(S.cur)S.cur.exs.forEach(f);S.v=21;save()}
   if(S.v<22){const U=T('upper');if(U)U.pairRest=60;S.v=22;save()}
+  if(S.v<23){const f=e=>{if(/farmer walk/i.test(e.name||'')){e.reps=5;e.repl='laps'}};S.templates.forEach(t=>t.ex.forEach(f));if(S.cur)S.cur.exs.forEach(f);S.v=23;save()}
   if(S.plan&&S.plan.date<today()){delete S.plan;save()}
   if(S.plan&&S.plan.date===today()&&S.plan.gym)S.gym=S.plan.gym;
 }
@@ -427,7 +428,7 @@ function sessionView(){
     if(editMode){
       h+=`<div class="edrow">${stepper('Sets',ei,'sets',e.sets)}${e.kind==='time'?stepper('Seconds',ei,'secs',e.secs):e.kind==='reps'?stepper('Reps',ei,'reps',e.reps):''}${e.load||e.unit?stepper('Load '+esc(e.unit),ei,'load',e.load):''}<button class="ghost" data-act="sides" data-i="${ei}">${isSides(e)?'L/R split: on':'L/R split: off'}</button><button class="x" data-act="rm" data-i="${ei}">Remove</button></div>`;
     }
-    const sub=e.kind==='time'?e.secs+'s':e.kind==='count'?(e.rl||'set'):e.reps+' reps';
+    const sub=e.kind==='time'?e.secs+'s':e.kind==='count'?(e.rl||'set'):e.reps+' '+(e.repl||'reps');
     const LR=isSides(e);
     h+=`<div class="sets">${e.done.map((d,si)=>{const k=ei+'-'+si,run=e.kind==='time'&&timers[k];
       const B=hasB(e);
