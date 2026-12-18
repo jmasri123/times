@@ -169,7 +169,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261218144206'; // bumped on every publish
+const VER='20261218144255'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -452,7 +452,8 @@ function renderStore(){
      return (pk.length?`<div class="sub">Picked</div>`+pk.map(r=>`<button class="row on" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`).join('')+
          `<button class="addpk" ${todo.length?'':'disabled'}>${todo.length?`Add ${todo.length} to the main shopping list`:'All picked items are already on the main list'}</button>`:'')+
        (()=>{const ex=free.filter(r=>r.stores.length===1).sort((x,y)=>x.n.localeCompare(y.n));if(!ex.length)return'<div class="empty">No products sold only here.</div>';
-         return `<div class="sub">Only at ${S[cur]}</div>`+ex.map(row).join('')})()+
+         const sib={CW:'CB',CB:'CW'}[cur],both=sib?free.filter(r=>r.stores.length>1&&r.stores.includes(sib)).sort((x,y)=>x.n.localeCompare(y.n)):[];
+         return `<div class="sub">Only at ${S[cur]}</div>`+ex.map(row).join('')+(both.length?`<div class="sub">Also at Costco</div>`+both.map(row).join(''):'')})()+
        (!rows.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
 
 }
