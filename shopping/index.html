@@ -169,7 +169,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261214200943'; // bumped on every publish
+const VER='20261218144206'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -348,7 +348,7 @@ function plan(){
 // address, rough position (for ordering only), opening hours [open,close] Sun..Sat in hours
 const D7=(o,c)=>Array(7).fill([o,c]);
 const INFO={
- CW:{a:'Costco, 4696 Gardens Park Blvd, Orlando, FL 32839',ll:[28.4959,-81.4238],h:[[10,18],[10,20.5],[10,20.5],[10,20.5],[10,20.5],[10,20.5],[9.5,19]]},
+ CW:{a:'Costco, 4696 Gardens Park Blvd, Orlando, FL 32839',ll:[28.4959,-81.4238],h:[[9,18],[9,20.5],[9,20.5],[9,20.5],[9,20.5],[9,20.5],[9,19]]} /* Executive Member hours */,
  CB:{a:'Costco Business Center, 2101 Waterbridge Blvd, Orlando, FL 32837',ll:[28.404,-81.406],h:D7(7,18)},
  SP:{a:'Sprouts Farmers Market, 7603 Turkey Lake Rd, Orlando, FL 32819',ll:[28.4535,-81.4765],h:D7(7,22)},
  AL:{a:'ALDI, 11601 Regency Village Dr, Orlando, FL 32821',ll:[28.3895,-81.4885],h:D7(9,21)},
