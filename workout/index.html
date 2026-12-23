@@ -463,7 +463,7 @@ function historyView(){
   const s=S.sessions.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:sts(b)-sts(a)); // newest first
   h+=`<div class="card">${s.map(x=>{const k=x.knee==null?'':x.knee>0?' · <span class="tag bad">knee '+(x.knee>1?'hurt':'a little')+'</span>':' · knee ok';
     const sets=x.sets&&x.sets.length?x.sets.reduce((a,e)=>a+e.done,0)+'/'+x.sets.reduce((a,e)=>a+e.planned,0)+' sets':'';
-    return `<div class="hist"><div><b>${esc(x.name)}</b> <span class="mut">${GYMS[x.gym]||''}</span><div class="mut">${dayLabel(x.date)}${x.dur?' · '+x.dur+' min':''}${sets?' · '+sets:''}${x.burpees!=null?' · '+x.burpees+' burpees':''}${x.acal||x.tcal?' · '+[x.acal?x.acal+' active':'',x.tcal?x.tcal+' total':''].filter(Boolean).join(' / ')+' cal':''}${x.bavg||x.bmax?' · '+[x.bavg?x.bavg+' avg':'',x.bmax?x.bmax+' max':''].filter(Boolean).join(' / ')+' bpm':''}${k}</div></div><button class="x" data-act="del" data-v="${x.id}">${delArm===x.id?'Delete?':'×'}</button></div>`}).join('')||'<div class="mut">No sessions yet.</div>'}</div>
+    return `<div class="hist"><div data-act="hedit" data-v="${x.id}" style="flex:1;cursor:pointer"><b>${esc(x.name)}</b> <span class="mut">${GYMS[x.gym]||''}</span><div class="mut">${dayLabel(x.date)}${x.dur?' · '+x.dur+' min':''}${sets?' · '+sets:''}${x.burpees!=null?' · '+x.burpees+' burpees':''}${x.acal||x.tcal?' · '+[x.acal?x.acal+' active':'',x.tcal?x.tcal+' total':''].filter(Boolean).join(' / ')+' cal':''}${x.bavg||x.bmax?' · '+[x.bavg?x.bavg+' avg':'',x.bmax?x.bmax+' max':''].filter(Boolean).join(' / ')+' bpm':''}${k}</div></div><button class="x" data-act="del" data-v="${x.id}">${delArm===x.id?'Delete?':'×'}</button></div>`}).join('')||'<div class="mut">No sessions yet.</div>'}</div>
   <div class="card"><b>Burpee song</b><div class="mut" style="margin:2px 0 8px">Plays (on repeat) when you start burpees, stops when you tap Done.</div>
   <div class="row" style="justify-content:space-between"><span>${S.song?esc(S.songName||'Recording'):'<span class="mut">None</span>'}</span><label class="ghost">${S.song?'Change':'Choose'}<input type="file" id="songfile" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden></label></div></div>
   <div class="row"><button class="ghost" data-act="export">Back up</button><button class="ghost x" data-act="clearhist">${delArm==='ALL'?'Tap again to clear':'Clear history'}</button><label class="ghost">Restore<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
@@ -625,6 +625,26 @@ function addExOk(){
   e.src=S.cur.wid;if(!base||base.src!==S.cur.wid)e.id='x'+Date.now();e.max=e.sets;e.added=true;e.setsEdited=true;e.done=[];resize(e);
   S.cur.exs.push(e);S.cur.edited=true;save();closeDlg();render();
 }
+function histEdit(id){
+  const x=S.sessions.find(z=>z.id===id);if(!x)return;
+  const num=(lab,key,val)=>`<label class="mut" style="flex:1">${lab}<input type="number" inputmode="numeric" id="he_${key}" value="${val??''}" style="width:100%;margin-top:2px"></label>`;
+  dlg(`<h3>Edit ${esc(x.name)}</h3>
+  <div class="row" style="gap:10px"><label class="mut" style="flex:1">Date<input type="date" id="he_date" value="${x.date}" style="width:100%;margin-top:2px"></label>${num('Minutes','dur',x.dur)}</div>
+  <div class="row" style="gap:10px">${num('Active calories','acal',x.acal)}${num('Total calories','tcal',x.tcal)}</div>
+  <div class="row" style="gap:10px">${num('Avg BPM','bavg',x.bavg)}${num('Max BPM','bmax',x.bmax)}</div>
+  <div class="row" style="gap:10px">${num('Burpees','burpees',x.burpees)}<span style="flex:1"></span></div>
+  ${x.sets&&x.sets.length?`<div class="mut" style="margin:4px 0 6px">Sets done</div>${x.sets.map((e,i)=>`<div class="row" style="justify-content:space-between;margin-bottom:6px!important"><span>${esc(e.name||e.id)}</span><span class="row" style="gap:6px"><input type="number" inputmode="numeric" id="he_s${i}" value="${e.done}" style="width:70px">/ ${e.planned}</span></div>`).join('')}`:''}
+  <button class="big" data-act="hsave" data-v="${x.id}">Save changes</button><button class="ghost" style="margin-top:8px" data-act="close">Cancel</button>`);
+  $('#dlg .card').style.overflowY='auto';$('#dlg .card').style.maxHeight='90vh';$('#dlg .card').style.justifyContent='flex-start';
+}
+function histSave(id){
+  const x=S.sessions.find(z=>z.id===id);if(!x)return;
+  const g=k=>{const v=$('#he_'+k).value.trim();return v===''?undefined:Math.max(0,parseInt(v)||0)};
+  const d=$('#he_date').value;if(d)x.date=d;
+  for(const k of ['dur','acal','tcal','bavg','bmax','burpees'])x[k]=g(k);
+  if(x.sets)x.sets.forEach((e,i)=>{const v=g('s'+i);if(v!=null){e.done=v;e.planned=Math.max(e.planned||0,v)}});
+  relearn();save();closeDlg();render();toast('Workout updated');
+}
 function dlg(h){const d=$('#dlg');d.innerHTML=`<div class="card">${h}</div>`;d.hidden=false}
 function closeDlg(){$('#dlg').hidden=true;$('#dlg').innerHTML=''}
 
@@ -698,6 +718,8 @@ document.addEventListener('click',ev=>{
     case 'save':saveSession();break;
     case 'close':closeDlg();break;
     case 'discard':if(confirm('Discard this workout?')){S.cur=null;timers={};view='home';save();closeDlg();render()}break;
+    case 'hedit':histEdit(v);break;
+    case 'hsave':histSave(v);break;
     case 'del':if(delArm===v){S.sessions=S.sessions.filter(x=>x.id!==v);delArm=null;save()}else delArm=v;render();break;
     case 'clearhist':if(delArm==='ALL'){S.sessions=[];delArm=null;save();render();toast('History cleared')}else{delArm='ALL';render()}break;
     case 'export':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='workout-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);break}
