@@ -171,7 +171,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261225232951'; // bumped on every publish
+const VER='20261225233630'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -624,6 +624,15 @@ function catSheet(x){
   };
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
 }
+function askAddToList(name){
+  if(needOn(name,'home'))return;
+  const box=$('#sheet>div');
+  box.innerHTML=`<h2>Add ${esc(name)} to the shopping list?</h2><p>It's saved in your products.</p><div class="acts"><button class="del">Not now</button><button class="ok">Add to list</button></div>`;
+  $('#sheet').classList.add('on');
+  const close=()=>$('#sheet').classList.remove('on');
+  box.onclick=e=>{if(e.target.closest('.ok')){st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,t:Date.now()});save();close();render()}else if(e.target.closest('.del'))close()};
+  $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
+}
 function addProduct(c0){
   let name='',cg=c0||null;const ch=storeChooser([]);const box=$('#sheet>div');
   const guess=()=>name.trim()?catOf(norm(name),name):'Other';
@@ -644,6 +653,7 @@ function addProduct(c0){
       const k=norm(n),c=cg||guess();
       st.cat[k]=sel;st.nm[k]=cap(n);st.cg=st.cg||{};st.cg[k]=c;st.open=st.open||{};st.open[c]=true;save();close();
       setTimeout(()=>{const r=document.querySelector(`[data-k="${k}"]`);if(r){r.scrollIntoView({block:'center'});r.style.background='var(--acs)';setTimeout(()=>r.style.background='',1500)}},60);
+      setTimeout(()=>askAddToList(cap(n)),120);
     }
   };
   $('#sheet').onclick=e=>{if(e.target.id==='sheet')close()};
