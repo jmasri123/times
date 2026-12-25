@@ -49,6 +49,8 @@ h1{font-size:26px;margin:2px 2px 10px}
 .route em{font-style:normal;font-weight:700;white-space:nowrap}
 .hd u{text-decoration:none;flex:none;align-self:center;width:22px;height:22px;border-radius:99px;background:var(--ac);color:#fff;font:700 13px ui-monospace,monospace;display:flex;align-items:center;justify-content:center}
 /* store view */
+.qn{font-weight:700;color:var(--ac);margin-left:5px}
+.qty{display:flex;align-items:center;gap:10px;margin:8px 0 4px}.qty span{flex:1;color:var(--mut);font-size:15px}.qty button{width:44px;height:40px;border-radius:12px;border:1px solid var(--bd);background:var(--card);font-size:22px}.qty b{min-width:28px;text-align:center;font-size:20px}
 .sug{flex-basis:100%;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}.sug:empty{display:none}
 .sug button,#add .sug button{width:auto;height:auto;display:block;white-space:nowrap;flex:none;padding:8px 12px;border-radius:99px;background:var(--acs);border:1px solid #bcdcc9;font-size:15px;color:var(--fg)}
 @media (prefers-color-scheme:dark){.sug button{border-color:#2c4a39}}
@@ -169,7 +171,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261219213546'; // bumped on every publish
+const VER='20261225232951'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -290,15 +292,23 @@ function parse(text){
 }
 // split "milk eggs onion garlic" into known items; unknown words stay together ("dish soap")
 function known(ph){const k=norm(ph);return !!(st.cat[k]&&st.cat[k].length)||IDX.some(([n])=>n===k)}
+const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,twelve:12,dozen:12};
+const isNum=t=>/^\d+$/.test(t)||t in NUMW||/^x\d+$/.test(t);
+function splitQty(n){ // "2 eggs" / "eggs x2" / "three milk" -> {name, qty}
+  let m=n.match(/^(\d+|one|two|three|four|five|six|seven|eight|nine|ten|twelve)\s+(?:x\s*)?(.+)$/i);
+  if(m)return {name:m[2],qty:+m[1]||NUMW[m[1].toLowerCase()]};
+  m=n.match(/^(.+?)\s*x\s*(\d+)$/i)||n.match(/^(.+?)\s+(\d+)$/);if(m)return {name:m[1],qty:+m[2]};
+  return {name:n,qty:0};
+}
 function segment(chunk){
   const w=chunk.split(' '),out=[];let buf=[];
   for(let i=0;i<w.length;){
     let hit=0;
     for(let L=Math.min(4,w.length-i);L>0;L--){if(known(w.slice(i,i+L).join(' '))){hit=L;break}}
-    if(hit){if(buf.length){out.push(buf.join(' '));buf=[]}out.push(w.slice(i,i+hit).join(' '));i+=hit}
+    if(hit){let pre='';if(buf.length&&buf.every(isNum)){if(/^x/.test(buf[0])&&out.length)out[out.length-1]+=' '+buf.join(' ');else pre=buf.join(' ')+' ';buf=[]}if(buf.length){out.push(buf.join(' '));buf=[]}out.push(pre+w.slice(i,i+hit).join(' '));i+=hit}
     else buf.push(w[i++]);
   }
-  if(buf.length)out.push(buf.join(' '));
+  if(buf.length){if(buf.every(isNum)&&out.length)out[out.length-1]+=' x'+buf.join(' ').replace(/^x/,'');else out.push(buf.join(' '))}
   return out;
 }
 
@@ -412,7 +422,7 @@ function render(){
     const status=shut?`<i>closed by then</i>`:o.closed&&o.n?`<i>closed now</i>`:o.kind==='w'?`<i>waits for ${MIN}</i>`:o.kind==='p'?`<i>could buy here</i>`:'';
     const list=o.pair?o.pair:o.kind==='p'?[]:o.kind==='t'?o.items.concat(o.sh):o.items,gray=o.pair?[]:o.kind==='p'?o.sh.concat(o.also):o.kind==='t'?[]:o.sh;
     const or=o.alt&&prevAlt===o.alt?'<div class="or">Or</div>':'';prevAlt=o.s;
-    return or+`<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.pair?o.pair.length:o.kind==='p'?o.sh.length+o.also.length:o.kind==='t'?o.n+o.sh.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip${o.pair&&x.stores.length===1?' y':''}" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}</div>${o.s!=='AZ'?`<button class="shop" data-shop="${o.s}">🛒 Shop at ${S[o.s]}</button>`:''}</div>`;
+    return or+`<div class="card ${o.kind==='t'&&!shut?'':o.kind==='t'?'w':o.kind}"><button class="hd" data-s="${o.s}">${step}<b>${S[o.s]}</b>${status}<span class="n">${o.pair?o.pair.length:o.kind==='p'?o.sh.length+o.also.length:o.kind==='t'?o.n+o.sh.length:o.n}</span><span class="go"></span></button><div class="chips">${list.map(x=>`<button class="chip${o.pair&&x.stores.length===1?' y':''}" data-id="${x.it.id}">${esc(x.it.name)}${x.it.qty>1?`<span class="qn">×${x.it.qty}</span>`:''}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}${gray.map(x=>`<button class="chip g" data-id="${x.it.id}">${esc(x.it.name)}${x.it.qty>1?`<span class="qn">×${x.it.qty}</span>`:''}<span class="x" data-x="${x.it.id}" aria-label="Remove"></span></button>`).join('')}</div>${o.s!=='AZ'?`<button class="shop" data-shop="${o.s}">🛒 Shop at ${S[o.s]}</button>`:''}</div>`;
   }).join('')+`<button class="clear">${st.cl==='home'?'Clear list':'Done — remove '+esc(st.lists.find(l=>l.id===st.cl).name)+' list'}</button>`;
   if(cur)renderStore();
 }
@@ -466,11 +476,12 @@ function closeStore(){if(autoOpened&&autoOpened===cur){st.snooze={s:cur,until:Da
 let queue=[];
 function addText(t){
   const names=parse(t);if(!names.length)return;
-  for(const n of names){
+  for(const n0 of names){
+    const sq=splitQty(n0),n=sq.name,q=sq.qty;
     const key=q=>{const m=match(q);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(q)};
-    if(N().some(x=>!x.got&&key(x.name)===key(n)))continue;
+    const ex=N().find(x=>!x.got&&key(x.name)===key(n));if(ex){if(q>1)ex.qty=q;continue}
     let k0=norm(n);for(let i=0;i<5&&st.al[k0];i++)k0=st.al[k0];
-    const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:k0!==norm(n)&&st.nm[k0]?st.nm[k0]:cap(n),t:Date.now()};
+    const it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:k0!==norm(n)&&st.nm[k0]?st.nm[k0]:cap(n),t:Date.now()};if(q>1)it.qty=q;
     it.l=st.cl;st.needs.push(it);
     if(!lookup(n))queue.push(it);
   }
@@ -503,9 +514,10 @@ function storeChooser(st0){ // returns {html(), click(e)->bool, value()}
 function editSheet(it,isNew){
   const ch=storeChooser(storesOf(it));
   const box=$('#sheet>div');
-  const draw=()=>{box.innerHTML=`<h2>${isNew?'Where do you buy '+esc(it.name.toLowerCase())+'?':esc(it.name)}</h2>${ch.html()}<div class="acts"><button class="del">Remove</button><button class="ok">Save</button></div>`};
+  const draw=()=>{box.innerHTML=`<h2>${isNew?'Where do you buy '+esc(it.name.toLowerCase())+'?':esc(it.name)}</h2><div class="qty"><span>Quantity</span><button data-q="-1">−</button><b>${it.qty||1}</b><button data-q="1">+</button></div>${ch.html()}<div class="acts"><button class="del">Remove</button><button class="ok">Save</button></div>`};
   draw();$('#sheet').classList.add('on');
   box.onclick=e=>{
+    const qb=e.target.closest('[data-q]');if(qb){it.qty=Math.max(1,(it.qty||1)+(+qb.dataset.q));if(it.qty===1)delete it.qty;save();draw();return}
     if(ch.click(e)){draw();return}
     if(e.target.closest('.ok')){const sel=ch.value();if(sel.length){const k=norm(it.name);st.cat[k]=sel;if(!st.nm[k])st.nm[k]=it.name;save()}close()}
     if(e.target.closest('.del')){st.needs=st.needs.filter(x=>x!==it);save();close()}
@@ -721,7 +733,7 @@ function renderShop(){
   const its=N().filter(x=>storesOf(x).includes(shopAt));
   const ex=its.filter(x=>storesOf(x).length===1),sh=its.filter(x=>storesOf(x).length>1);
   const done=its.filter(x=>x.got).length;
-  const row=x=>`<button class="ck${storesOf(x).length===1?' xo':' xa'}${x.got?' on':''}" data-ck="${x.id}">${esc(x.name)}</button>`;
+  const row=x=>`<button class="ck${storesOf(x).length===1?' xo':' xa'}${x.got?' on':''}" data-ck="${x.id}">${esc(x.name)}${x.qty>1?`<span class="qn">×${x.qty}</span>`:''}</button>`;
   $('#cv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Shopping at ${S[shopAt]}</h1></div>`+
     (its.length?(ex.length?`<div class="sub">Only here</div>`+ex.map(row).join(''):'')+(sh.length?`<div class="sub">Also sold elsewhere</div>`+sh.map(row).join(''):''):'<div class="empty">Nothing on the list for this store.</div>')+
     `<div style="height:80px"></div><div class="pbar"><button class="ok" id="ckdone">${done?`Done — remove ${done} from the list`:'Done'}</button></div>`;
