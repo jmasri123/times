@@ -418,9 +418,9 @@ const setDone=(e,d)=>(hasB(e)?d.slice(0,-1):d).every(Boolean);
 const burpeeTotal=c=>(c.bsets||0)*(c.bper||10); // burpees are optional rounds, logged from the header
 function pendingB(c){for(let i=0;i<c.exs.length;i++){const e=c.exs[i];if(!hasB(e))continue;for(let j=0;j<e.done.length;j++){const d=e.done[j];if(setDone(e,d)&&d[d.length-1]==null)return {i,j,e}}}return null}
 function bubbles(e,burpees){return (isSides(e)?2:e.kind==='reps'?e.reps:1)+(burpees&&!e.warm?1:0)}
-const PAIRC=['#2f7de1','#8a4fd8','#12a08a','#c79a00'];
+const PAIRC=['#2f7de1','#8a4fd8','#12a08a','#c79a00'];let NX={};
 function sessionView(){
-  const c=S.cur;
+  const c=S.cur;NX={};[...new Set(c.exs.filter(x=>x.pair).map(x=>x.pair))].forEach(p=>NX[p]=groupNext(c,p));
   let h=`<div class="sh"><div class="row"><button class="ghost" data-act="home">‹ Home</button><span id="clock"></span><div class="row"><button class="ghost" data-act="edit">${editMode?'Done':'Edit'}</button><button class="ghost" style="background:var(--ac);color:#fff;border-color:var(--ac)" data-act="finish">Finish</button></div></div>
   <div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b style="font-size:19px">${esc(c.name)}</b> <span class="mut">${GYMS[c.gym]||''}</span>
   <span class="bur">${c.bsets?`<button data-act="bminus" class="bcount">${c.cat==='burpee'?'Undo −10':burpeeTotal(c)+' B · −10'}</button>`:''}${bRun||c.cat==='burpee'?'':`<button data-act="bstart" class="bplus">▶ ${c.bper||10} burpees</button>`}</span></div></div>`;
@@ -438,12 +438,12 @@ function sessionView(){
     const sub=e.kind==='time'?e.secs+'s':e.kind==='count'?(e.rl||'set'):e.reps+' '+(e.repl||'reps');
     const LR=isSides(e);
     h+=`<div class="sets">${e.done.map((d,si)=>{const k=ei+'-'+si,run=e.kind==='time'&&timers[k];
-      const B=hasB(e);
+      const B=hasB(e);const isNext=e.pair&&NX[e.pair]&&NX[e.pair].i===ei&&NX[e.pair].si===si;
       const top=LR?`<div class="top"><b>${si+1}</b></div><div class="lrr">${['L','R'].map((x,j)=>`<button class="${d[j]?'on':''}" data-act="side" data-i="${ei}" data-s="${si}" data-v="${j}">${x}</button>`).join('')}</div>`
         :`<button class="top" data-act="set" data-i="${ei}" data-s="${si}"><b>${si+1}</b><small ${run?`id="t${k}"`:''}>${run?'…':sd[si]?'✓':e.loads?(e.loads[si]??e.loads[e.loads.length-1])+' lb':esc(sub)}</small></button>`;
       const bv=B?d[d.length-1]:undefined,pend=B&&sd[si]&&bv==null;
       const bs=B?`<button class="bs ${sd[si]&&bv===false?'skip':''} ${pend?'pend':''}" data-act="bur" data-i="${ei}" data-s="${si}">${!sd[si]?'+'+c.burpees+' B':pend?'Do '+c.burpees+' B':bv?c.burpees+' B ✓':'no B'}</button>`:'';
-      return `<div class="sb ${sd[si]?'on':''} ${run?'run':''}">${top}${bs}</div>`}).join('')}<button class="sb addset" data-act="addset" data-i="${ei}"><b>+</b><small>set</small></button></div>`;
+      return `<div class="sb ${sd[si]?'on':''} ${run?'run':''} ${isNext?'nextup':''}" ${isNext?`style="border-color:${pc};box-shadow:0 0 0 2px ${pc}"`:''}>${top}${bs}</div>`}).join('')}<button class="sb addset" data-act="addset" data-i="${ei}"><b>+</b><small>set</small></button></div>`;
     if(e.kind==='time'&&e.rest&&!all&&!(IV&&IV.ei===ei))h+=`<button class="big" style="margin-top:8px" data-act="ivstart" data-i="${ei}">▶ Start ${e.sets-sd.filter(Boolean).length}×${e.secs}s · ${e.rest}s rest</button>`;
     if(false&&all&&e.load){ /* next-time weight prompt removed: change weights in Edit instead */const up=+(e.load+e.step).toFixed(1);
       h+=`<div class="nx">Next time? <button class="${e.next==='same'?'on':''}" data-act="next" data-i="${ei}" data-v="same">Same ${e.load}</button><button class="${e.next==='up'?'on':''}" data-act="next" data-i="${ei}" data-v="up">+${e.step} → ${up} ${esc(e.unit)}</button></div>`}
@@ -558,7 +558,17 @@ setInterval(ivTick,200);
 
 /* ---------- rest between paired sets (Upper Body): 1 min, bells for the last 5 s, whistle to go ---------- */
 let RT=null;
+function groupNext(c,pair){ // next set in a paired group: alternate members; a "hub" (e.g. Dip) goes between every other set
+  const idx=c.exs.map((x,i)=>i).filter(i=>c.exs[i].pair===pair);if(!idx.length)return null;
+  const hub=idx.find(i=>c.exs[i].hub),spokes=idx.filter(i=>i!==hub);
+  const seq=[];const total=idx.reduce((a,i)=>a+c.exs[i].sets,0);
+  for(let r=0;seq.length<total*3&&r<200;r++){if(hub!=null){seq.push(spokes[r%spokes.length]);seq.push(hub)}else idx.forEach(i=>seq.push(i))}
+  const cnt={};for(const i of seq){const k=cnt[i]=(cnt[i]||0)+1;const x=c.exs[i];if(k>x.sets)continue;if(!setDone(x,x.done[k-1]))return {i,si:k-1}}
+  for(const i of idx){const x=c.exs[i];const si=x.done.findIndex(d=>!setDone(x,d));if(si>=0)return {i,si}}
+  return null;
+}
 function restNext(c,ei){
+  const g=groupNext(c,c.exs[ei].pair);if(g)return c.exs[g.i].name+' · set '+(g.si+1);
   const e=c.exs[ei],idx=c.exs.map((x,i)=>i).filter(i=>c.exs[i].pair===e.pair);
   const cand=idx.filter(i=>i!==ei).concat([ei]).concat(c.exs.map((x,i)=>i).filter(i=>i>Math.max(...idx)));
   for(const i of cand){const x=c.exs[i];const si=x.done.findIndex(d=>!setDone(x,d));if(si>=0)return x.name+' · set '+(si+1)}
@@ -756,6 +766,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='s
 
 load();
 S.start='';
+{const fixAssist=list=>{const f=re=>list.find(e=>re.test(e.name||''));const ch=f(/chin/i),dp=f(/dip/i),bi=f(/bicep/i);
+    if(!ch||!dp||!bi)return;[ch,dp,bi].forEach(e=>e.pair='X');dp.hub=true;
+    const rest=list.filter(e=>![ch,dp,bi].includes(e));const first=list.indexOf([ch,dp,bi].sort((a,b)=>list.indexOf(a)-list.indexOf(b))[0]);
+    const before=rest.filter(e=>list.indexOf(e)<first),after=rest.filter(e=>list.indexOf(e)>first);list.splice(0,list.length,...before,ch,dp,bi,...after)};
+  S.templates.filter(t=>/upper body assist/i.test(t.name)).forEach(t=>fixAssist(t.ex));
+  if(S.cur&&/upper body assist/i.test(S.cur.name))fixAssist(S.cur.exs);save()}
 if(typeof S.song==='string'){S.song=false;save()}
 ytLoad();
 if(S.cur&&S.cur.burpees){const c=S.cur;let n=0;for(const e of c.exs){if(c.burpees&&!e.warm)for(const d of e.done){if(d[d.length-1]===true&&(d.slice(0,-1).every(Boolean)))n++}}
