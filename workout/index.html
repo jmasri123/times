@@ -308,7 +308,10 @@ function kneePending(){
 const sts=x=>+(String(x.id).match(/\d{10,}/)||[0])[0];
 const hist=()=>S.sessions.filter(s=>s.cat!=='walk'&&s.cat!=='burpee').slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:sts(a)-sts(b));
 function lastOf(pred){const h=hist();for(let i=h.length-1;i>=0;i--)if(pred(h[i]))return h[i];return null}
+// Inside HealthTracker the day's plan decides the kind of training, until one is done today.
+function planCat(){try{const c=window.parent!==window&&window.parent.planCat&&window.parent.planCat();return ['hiit','strength'].includes(c)&&!S.sessions.some(x=>x.date===today()&&x.cat!=='walk'&&x.cat!=='burpee')?c:''}catch(e){return ''}}
 function nextCat(){
+  const pc=planCat();if(pc)return pc;
   const last=lastOf(()=>true);if(!last)return 'hiit';
   if(last.cat!=='hiit')return 'hiit';
   const ls=lastOf(s=>s.cat==='strength'),lc=lastOf(s=>s.cat==='core');
@@ -761,7 +764,9 @@ document.addEventListener('click',ev=>{
     case 'hsave':histSave(v);break;
     case 'del':if(delArm===v){S.sessions=S.sessions.filter(x=>x.id!==v);delArm=null;save()}else delArm=v;render();break;
     case 'clearhist':if(delArm==='ALL'){S.sessions=[];delArm=null;save();render();toast('History cleared')}else{delArm='ALL';render()}break;
-    case 'export':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='workout-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);break}
+    case 'export':{const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+      try{const f=new File([blob],'workout-backup-'+today()+'.json',{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});break}}catch(e){}
+      const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='workout-backup-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);break}
     case 'trm':{const t=S.templates[+b.dataset.t];t.ex.splice(+b.dataset.e,1);save();render();break}
     case 'tadd':{const t=S.templates[+b.dataset.t];t.ex.push(E('x'+Date.now(),'',5,5,0));save();render();const ins=document.querySelectorAll(`[data-ef=name][data-t="${b.dataset.t}"]`);const last=ins[ins.length-1];if(last)last.focus();break}
   }

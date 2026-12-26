@@ -92,15 +92,24 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 .ck[aria-pressed=true] i{background:var(--good);border-color:var(--good)}
 .ck[aria-pressed=true] i::after{content:'';width:7px;height:13px;margin-top:-4px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .ck:disabled{opacity:1}.ck:disabled i{display:none}
-#tabs{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
+#gym{flex:1;width:100%;border:0;display:block}
+.gym header{padding-bottom:0;padding-top:env(safe-area-inset-top,0px)}
+.other #pad{margin-top:auto}
+#wk,#oth{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:52px;padding:4px 0;text-align:left;font-size:18px;line-height:1.3}
+#wk{border-bottom:1px solid var(--line)}#oth{border-top:1px solid var(--line);margin-top:12px}
+#wk small{display:block;font-size:15px;color:var(--mute)}#wk b,#oth b{font-weight:800}
+.go{flex:none;color:light-dark(#1c46c9,#9db4ff);font-weight:600;font-size:16px}
+#wr{padding:4px 0 10px;border-bottom:1px solid var(--line)}
+#tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
 #tabs button{height:48px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
 #tabs button[aria-pressed=true]{color:var(--ink);font-weight:800;border-color:light-dark(#1c46c9,#7d9bff)}
 #pad{padding-bottom:8px!important}
-.plan .st,.plan #cw,.plan #pad,body:not(.plan) #plan,.move #stats,.move #bk,body:not(.move) #mst{display:none}
+.other .st,.other #cw,body:not(.gym) #gym,.gym .st,.gym #cw,.gym #pad,.gym header .in,.plan .st,.plan #cw,.plan #pad,body:not(.plan) #plan,.move #stats,.move #bk,body:not(.move) #mst{display:none}
 .plan #read{font-size:clamp(38px,12vw,54px);letter-spacing:-.02em;white-space:normal}.plan #read small{display:none}
 </style>
 <div class="in" id="plan"></div>
-<div id="tabs"><button id="tp">Plan</button><button id="tw">Weight</button><button id="tm">Move</button></div>
+<iframe id="gym" title="Workout"></iframe>
+<div id="tabs"><button id="tp">Plan</button><button id="tg">Workout</button><button id="tw">Weight</button><button id="tm">Move</button></div>
 <script>{
 // The weekly plan. Mirrors the "Weekly meal schedule" doc: change both together.
 // id: [what it says, calories]. Keep ids when wording changes: saved days refer to them.
@@ -134,7 +143,7 @@ const backup=()=>location.href.split('#')[0]+'#b='+btoa(JSON.stringify(D)).repla
 const snap=k=>({id:k.split('/')[1],exists:k in D,data:()=>D[k]}),told=()=>subs.forEach(f=>f());
 const store={doc:k=>({set:async v=>{keep({...D,[k]:v});told()},delete:async()=>{const n={...D};delete n[k];keep(n);told()},onSnapshot:f=>{const g=()=>f(snap(k));subs.push(g);g()}}),
   collection:c=>({onSnapshot:f=>{const g=()=>f({docs:Object.keys(D).filter(k=>k.startsWith(c+'/')).map(snap)});subs.push(g);g()}})};
-addEventListener('storage',e=>{if(e.key===LS){try{const n=JSON.parse(e.newValue||'{}');for(const k in D)delete D[k];Object.assign(D,n);told()}catch(x){}}});
+addEventListener('storage',e=>{if(e.key==='workout.v1')draw();if(e.key===LS){try{const n=JSON.parse(e.newValue||'{}');for(const k in D)delete D[k];Object.assign(D,n);told()}catch(x){}}});
 addEventListener('hashchange',()=>{restore();told();msg='';pick();draw()});
 const $=i=>document.getElementById(i),pad2=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
@@ -162,20 +171,59 @@ const saved=()=>mode==='kg'?W[sel]?.kg:mode==='cal'?M[sel]:(S.dexa&&S.dexa.date=
 // Morning opens on the weight until it is saved, 8 pm on opens on today's Move, and the rest of the day on the plan.
 let view='',seen='';
 const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
-function pick(){if(!ready||buf!==null||busy)return;const h=new Date().getHours(),k=calDay();
+function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other')return;const h=new Date().getHours(),k=calDay();
   if(Object.keys(D).length&&(h>=20||h<4)&&!M[k]){mode='cal';sel=k;view='move'}
   else{mode='kg';sel=today();view=!Object.keys(D).length||(h>=4&&h<12&&!W[sel]&&seen!==sel)?'':'plan'}}
 const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
 const mealsOf=k=>{const o=ONCE[k]||{},d=WEEK[dt(k).getDay()],odd=Math.floor(diff('2026-12-28',k)/7)&1,pk=a=>a.map(x=>Array.isArray(x)?x[odd]:x);
   return o.M||[['Meal 1',[...pk(d.m),...DAILY1],d.m.length],['Dinner',[...pk(d.d),...(o.e||DAILY2)],d.d.length]]};
+// Workouts come from the workout app (../workout/), shown in its own tab. Same site, so both read the same saved data on this device.
+// Its calories are already part of Move, so they are never added again.
+const CAT={hiit:'HIIT',strength:'Strength',core:'Core',walk:'Walk',burpee:'Burpees'};
+const gyms=()=>{try{return(JSON.parse(localStorage.getItem('workout.v1'))||{}).sessions?.filter(x=>x&&!x.seed)||[]}catch(e){return[]}};
+const gymDay=k=>gyms().filter(x=>x.date===k);
+const line=w=>[w.dur&&w.dur+' min',(w.acal||w.tcal)&&num(+(w.acal||w.tcal))+' cal',(w.bavg||w.bmax)&&(w.bavg||'–')+' avg, '+(w.bmax||'–')+' max BPM'].filter(Boolean).join(' · ');
+// The workout app asks this which kind of training today's plan calls for.
+window.planCat=()=>({Strength:'strength',HIIT:'hiit'})[(ONCE[today()]?.w||WEEK[new Date().getDay()].w).t]||'';
+function paintLog(){
+  const b=$('wk'),o=$('oth');if(!b)return;const g=gymDay(sel),x=Number(eaten(sel).oth)||0;
+  b.innerHTML='<span></span><span class="go"></span>';const a=b.firstChild;
+  for(const w of g.length?g:[null]){const t=document.createElement('b'),m=document.createElement('small');t.textContent=w?String(w.name||CAT[w.cat]||'Workout'):'Workout';m.textContent=w?line(w):'';a.append(t,m)}
+  b.lastChild.textContent=g.length?'Open':sel===today()?'Start':'None logged';
+  o.innerHTML='<b></b><span class="go"></span>';o.firstChild.textContent='Other food'+(x?': '+num(x)+' cal':'');o.lastChild.textContent='Add'}
+// Sundays: the week that just ended, Monday to Sunday.
+function review(){
+  const el=$('wr'),a=add(sel,-6);el.hidden=true;
+  if(dt(sel).getDay()||sel<'2027-01-03'||sel>today())return;
+  const days=[...Array(7)].map((_,i)=>add(a,i)),ws=days.filter(k=>W[k]&&!W[k].skip),av=l=>l.reduce((x,y)=>x+y,0)/l.length,L=[];
+  if(ws.length){const n=av(ws.map(k=>W[k].kg)),pr=days.map(k=>add(k,-7)).filter(k=>W[k]&&!W[k].skip);
+    L.push('Weight: '+f1(n)+' kg average'+(pr.length>2?', '+sg(r1(n)-r1(av(pr.map(k=>W[k].kg))))+' from last week':''))}
+  const e=days.map(k=>sum(eaten(k))).filter(x=>x>=800),m=days.map(k=>M[k]).filter(Boolean),q=[];
+  if(e.length)q.push(num(Math.round(av(e)/10)*10)+' eaten');if(m.length&&S.rest)q.push(num(Math.round((av(m)+S.rest)/10)*10)+' burned');
+  if(q.length)L.push('Calories a day: '+q.join(', '));
+  const g=gyms().filter(x=>x.date>=a&&x.date<=sel&&x.cat!=='walk'&&x.cat!=='burpee'),t=g.reduce((x,y)=>x+(+y.dur||0),0),bp=g.map(x=>+x.bavg).filter(Boolean);
+  L.push('Workouts: '+g.length+' of 6'+(t?', '+t+' min':'')+(bp.length?', '+Math.round(av(bp))+' average BPM':''));
+  el.innerHTML='<h2>Your week</h2><ul></ul>';for(const x of L){const i=document.createElement('li');i.textContent=x;el.lastChild.append(i)}el.hidden=false}
+function other(){
+  const x=Number(eaten(sel).oth)||0,q=$('read'),n=$('note');
+  $('day').textContent='Other food, '+nice(sel);$('next').disabled=sel>=today();
+  q.className=buf?'':'empty';q.firstChild.textContent=buf||'---';q.lastChild.textContent='cal';
+  $('save').textContent=x?'Add':'Save';$('save').className='';$('save').disabled=busy||!(+buf>0&&+buf<=5000);
+  n.textContent=msg||(x?num(x)+' cal already added':'Calories of anything not on the plan');
+  if(x){const u=document.createElement('button');u.textContent='Remove';u.onclick=()=>setOther(0);n.append(' ',u)}}
+async function setOther(v){const n={...eaten(sel)};v?n.oth=v:delete n.oth;
+  busy=true;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({i:n}):await d.delete();view='plan';mode='kg';buf=null;msg=v?'Other food saved.':'Removed.'}catch(e){fail()}
+  busy=false;draw()}
 function plan(){
   const w=(ONCE[sel]||{}).w||WEEK[dt(sel).getDay()].w,ms=mealsOf(sel),fut=sel>today();
-  $('read').className='';$('read').firstChild.textContent=w.t;
+  const wd=gymDay(sel).filter(x=>x.cat!=='walk')[0];
+  $('read').className='';$('read').firstChild.textContent=wd?CAT[wd.cat]||wd.name:w.t;
   if($('plan').dataset.k!==sel+fut){
     $('plan').dataset.k=sel+fut;$('plan').scrollTop=0;
     const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${num(a.reduce((t,x)=>t+F[x][1],0))}</span></button>`;
     const row=(x,b)=>`<li${b?' class="x"':''}>${x==='salad'?`<details><summary>Salad</summary><p>${SALAD}</p></details>`:`<div>${F[x][0]}</div>`}${pill([x],'Ate '+F[x][0])}</li>`;
-    $('plan').innerHTML=ms.map(([h,a,n])=>`<h2><span>${h}</span>${pill(a,'Ate all of '+h)}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')}
+    $('plan').innerHTML='<div id="wr" hidden></div>'+(fut?'':'<button id="wk"></button>')+ms.map(([h,a,n])=>`<h2><span>${h}</span>${pill(a,'Ate all of '+h)}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')+(fut?'':'<button id="oth"></button>')}
+  review();paintLog();
   const e=eaten(sel);
   for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
   const tot=ms.reduce((t,m)=>t+m[1].reduce((q,x)=>q+F[x][1],0),0);
@@ -185,7 +233,8 @@ async function tick(b){
   for(const x of a)if(on)delete n[x];else if(!(x in n))n[x]=F[x][1];
   msg='';undo=null;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({i:n}):await d.delete()}catch(e){fail()}draw()}
 function draw(){
-  document.body.className=view;$('tp').setAttribute('aria-pressed',view==='plan');$('tw').setAttribute('aria-pressed',view==='');$('tm').setAttribute('aria-pressed',view==='move');
+  document.body.className=view;$('tg').setAttribute('aria-pressed',view==='gym');$('tp').setAttribute('aria-pressed',view==='plan'||view==='other');$('tw').setAttribute('aria-pressed',view==='');$('tm').setAttribute('aria-pressed',view==='move');
+  if(view==='gym')return;if(view==='other')return other();
   if(view==='plan'){const t=today();
     $('day').textContent=(sel===t?'Today, ':sel===add(t,1)?'Tomorrow, ':'')+nice(sel);$('next').disabled=false;
     const n=$('note'),sub=plan();n.textContent=msg||sub[0]+' · ';if(!msg){const b=document.createElement('strong');b.textContent=sub[1];n.append(b)}
@@ -284,10 +333,10 @@ function press(k){
   if(k==='c')b='';
   else if(k==='x')b=(b===null?String(saved()??''):b).slice(0,-1).replace(/\.$/,'');
   else{b=b||'';
-    if(k==='.'){if(mode==='cal'||!b||b.includes('.'))return;b+='.'}
+    if(k==='.'){if(mode==='cal'||mode==='o'||!b||b.includes('.'))return;b+='.'}
     else{const[i,d]=b.split('.');
       if(d!==undefined){if(d.length>1)return;b+=k}
-      else if(mode==='cal'){if(i.length>3)return;b+=k}
+      else if(mode==='cal'||mode==='o'){if(i.length>3)return;b+=k}
       else if(i.length>=(mode==='kg'&&i[0]==='1'?3:2))b+='.'+k; // adds the point after two digits (three if it starts with 1)
       else b+=k}}
   buf=b;draw()}
@@ -295,7 +344,7 @@ const fail=()=>{msg='Not saved. This browser is blocking storage.';undo=null};
 async function put(k,doc){const d=db.doc('weights/'+k);if(doc)await d.set(doc);else await d.delete();if(doc)W[k]=doc;else delete W[k]}
 async function putM(k,v){const d=db.doc('moves/'+k);if(v)await d.set({cal:v});else await d.delete();if(v)M[k]=v;else delete M[k]}
 async function save(){
-  if($('save').disabled)return;
+  if($('save').disabled)return;if(mode==='o')return setOther((Number(eaten(sel).oth)||0)+Math.round(+buf));
   const rm=buf==='',v=parseFloat(buf);
   if(mode==='fat'){
     const old=S.dexa||null,nx={...S};if(rm)delete nx.dexa;else nx.dexa={date:sel,pct:v};
@@ -320,12 +369,15 @@ async function doUndo(){
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
 $('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
 $('goal').onclick=()=>{mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
-$('plan').addEventListener('click',e=>{const b=e.target.closest('.ck');if(b&&!b.disabled)tick(b)});
+$('plan').addEventListener('click',e=>{if(e.target.closest('#wk'))return openGym();if(e.target.closest('#oth')){view='other';mode='o';return go(sel)}
+  const b=e.target.closest('.ck');if(b&&!b.disabled)tick(b)});
+function openGym(){const f=$('gym');if(!f.getAttribute('src'))f.src='../workout/';view='gym';mode='kg';sel=today();buf=null;msg='';undo=null;draw()}
+$('tg').onclick=openGym;
 $('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
 $('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
 $('tm').onclick=()=>{view='move';mode='cal';seen=today();go(calDay())};
-addEventListener('keydown',e=>{if(view==='plan'||e.metaKey||e.ctrlKey||e.altKey)return;
+addEventListener('keydown',e=>{if(view==='plan'||view==='gym'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='.'||e.key===',')press('.');else if(e.key==='Backspace')press('x');
   else if(e.key==='Enter'&&buf!==null){e.preventDefault();save()}});
 const roll=()=>{const t=today();if(t!==last){last=t;msg='';undo=null;pick()}draw()};
