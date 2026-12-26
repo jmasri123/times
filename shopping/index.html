@@ -171,7 +171,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261225233630'; // bumped on every publish
+const VER='20261226011741'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -652,7 +652,7 @@ function addProduct(c0){
       if(!sel.length){alert('Pick at least one store.');return}
       const k=norm(n),c=cg||guess();
       st.cat[k]=sel;st.nm[k]=cap(n);st.cg=st.cg||{};st.cg[k]=c;st.open=st.open||{};st.open[c]=true;save();close();
-      setTimeout(()=>{const r=document.querySelector(`[data-k="${k}"]`);if(r){r.scrollIntoView({block:'center'});r.style.background='var(--acs)';setTimeout(()=>r.style.background='',1500)}},60);
+      setTimeout(()=>scrollTo(0,0),60);
       setTimeout(()=>askAddToList(cap(n)),120);
     }
   };
