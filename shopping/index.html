@@ -99,6 +99,8 @@ body.store #sv{display:block}body.store #home{display:none}
 .ck:before{content:'';flex:none;width:30px;height:30px;border-radius:99px;border:2.5px solid #c9c4b8;background:#fff}
 .ck.on:before{background:var(--ac) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='white' stroke-width='3' d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/20px no-repeat;border-color:var(--ac)}
 .ck.on{opacity:.55}
+.ck.lt{padding:13px 14px;font-size:18px;color:#5f5d57}.ck.lt:before{width:24px;height:24px}
+.ck.lt.xo{background:#fef9e3}.ck.lt.xa{background:#f1f8f4}@media (prefers-color-scheme:dark){.ck.lt{color:#b5b2a8}.ck.lt.xo{background:#2c2610}.ck.lt.xa{background:#16241c}}
 .ck.xo{background:#fdf3c8;border-color:#ead58a}.ck.xa{background:#e6f3ec;border-color:#bcdcc9}@media (prefers-color-scheme:dark){.ck.xo{background:#3d3412}.ck.xa{background:#1a2e23}}
 #rv{display:none}body.rec #rv{display:block}body.rec #home{display:none}
 #home .sh .pin{padding:7px 10px;font-size:14px}#home .sh{gap:6px}
@@ -171,7 +173,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261226015355'; // bumped on every publish
+const VER='20261226132511'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -744,15 +746,24 @@ let shopAt=null;
 function startShop(s){shopAt=s;document.body.classList.add('chk');renderShop();scrollTo(0,0)}
 function renderShop(){
   const its=N().filter(x=>storesOf(x).includes(shopAt));
-  const ex=its.filter(x=>storesOf(x).length===1),sh=its.filter(x=>storesOf(x).length>1);
   const done=its.filter(x=>x.got).length;
-  const row=x=>`<button class="ck${storesOf(x).length===1?' xo':' xa'}${x.got?' on':''}" data-ck="${x.id}">${esc(x.name)}${x.qty>1?`<span class="qn">×${x.qty}</span>`:''}</button>`;
+  const qn=x=>x.qty>1?`<span class="qn">×${x.qty}</span>`:'';
+  const row=x=>`<button class="ck${storesOf(x).length===1?' xo':' xa'}${x.got?' on':''}" data-ck="${x.id}">${esc(x.name)}${qn(x)}</button>`;
+  // not on the list: sold only here, or bought here before
+  const kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
+  const onL=new Set(N().map(x=>kOf(x.name)));
+  const freq=k=>(st.hist[k]&&st.hist[k][shopAt])||0;
+  const extra=catalog().filter(x=>x.stores.includes(shopAt)&&!onL.has(kOf(x.n))&&(x.stores.length===1||freq(x.k)>0))
+    .sort((a,b)=>freq(b.k)-freq(a.k)||a.n.localeCompare(b.n));
+  const sorted=[...its.filter(x=>storesOf(x).length===1),...its.filter(x=>storesOf(x).length>1)];
   $('#cv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Shopping at ${S[shopAt]}</h1></div>`+
-    (its.length?(ex.length?`<div class="sub">Only here</div>`+ex.map(row).join(''):'')+(sh.length?`<div class="sub">Also sold elsewhere</div>`+sh.map(row).join(''):''):'<div class="empty">Nothing on the list for this store.</div>')+
+    `<div class="sub">On your list</div>`+(sorted.length?sorted.map(row).join(''):'<div class="empty">Nothing on the list for this store.</div>')+
+    (extra.length?`<div class="sub">Also here</div>`+extra.map(x=>`<button class="ck lt${x.stores.length===1?' xo':' xa'}" data-cx="${esc(x.n)}">${esc(x.n)}</button>`).join(''):'')+
     `<div style="height:80px"></div><div class="pbar"><button class="ok" id="ckdone">${done?`Done — remove ${done} from the list`:'Done'}</button></div>`;
 }
 $('#cv').onclick=e=>{
-  const c=e.target.closest('[data-ck]');if(c){const it=st.needs.find(x=>x.id===c.dataset.ck);if(it){if(it.got){delete it.got;if(it.gs)logBuy(it.name,it.gs,-1);delete it.gs}else{it.got=Date.now();it.gs=shopAt;logBuy(it.name,shopAt)}save();renderShop()}return}
+  const cx=e.target.closest('[data-cx]');if(cx){const n=cx.dataset.cx;st.needs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:n,t:Date.now(),got:Date.now(),gs:shopAt,extra:1});logBuy(n,shopAt);save();renderShop();return}
+  const c=e.target.closest('[data-ck]');if(c){const it=st.needs.find(x=>x.id===c.dataset.ck);if(it){if(it.got){if(it.gs)logBuy(it.name,it.gs,-1);if(it.extra){st.needs=st.needs.filter(x=>x!==it)}else{delete it.got;delete it.gs}}else{it.got=Date.now();it.gs=shopAt;logBuy(it.name,shopAt)}save();renderShop()}return}
   if(e.target.closest('#ckdone')||e.target.closest('.back')){
     if(e.target.closest('#ckdone'))clearGot();
     shopAt=null;document.body.classList.remove('chk');render();scrollTo(0,0)}
