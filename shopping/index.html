@@ -173,7 +173,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261226132511'; // bumped on every publish
+const VER='20261226203620'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -186,11 +186,11 @@ const CAT=[
  [['CB'],'chicken','chicken breast','drumsticks','chicken wings','chicken breasts','wings','chicken drumsticks','chicken thighs','whole chicken'],
  [['CW','CB'],'milk'],
  [['CB','CW'],'greek yogurt','yogurt'],
- [['SP','AL'],'produce','vegetables','fruit','tomatoes','onions','red onions','potatoes','sweet potatoes','carrots','cucumbers','lettuce','spinach','kale','arugula','bananas','apples','oranges','clementines','lemons','limes','avocados','peppers','bell peppers','jalapenos','garlic','cilantro','parsley','mint','zucchini','zuchini','broccoli','cauliflower','cabbage','celery','mushrooms','eggplant','corn','grapes','strawberries','blueberries','blackberries','mango','pineapple','pears','peaches','melon','watermelon','green beans','asparagus','herbs','scallions','green onions','beets','radishes','kiwis','plums','cherries','figs','pomegranates','papaya','grapefruit','cantaloupe','honeydew','nectarines','apricots','tangerines','mandarins','berries','persimmons','guava','passion fruit','dragon fruit','coconut','fresh fruit'],
- [['AL','SP'],'ginger','fresh ginger'],
+ [['SP','AL','WF'],'produce','vegetables','fruit','tomatoes','onions','red onions','potatoes','sweet potatoes','carrots','cucumbers','lettuce','spinach','kale','arugula','bananas','apples','oranges','clementines','lemons','limes','avocados','peppers','bell peppers','jalapenos','garlic','cilantro','parsley','mint','zucchini','zuchini','broccoli','cauliflower','cabbage','celery','mushrooms','eggplant','corn','grapes','strawberries','blueberries','blackberries','mango','pineapple','pears','peaches','melon','watermelon','green beans','asparagus','herbs','scallions','green onions','beets','radishes','kiwis','plums','cherries','figs','pomegranates','papaya','grapefruit','cantaloupe','honeydew','nectarines','apricots','tangerines','mandarins','berries','persimmons','guava','passion fruit','dragon fruit','coconut','fresh fruit'],
+ [['AL','SP','WF'],'ginger','fresh ginger'],
  [['CW','CB'],'paper towels','paper towel'],
  [['CW','CB'],'toilet paper'],
- [['CW'],'raspberries'],
+ [['CW','WF'],'raspberries'],
  [['CW','CB'],'frozen blueberries'],
  [['CW'],'frozen strawberries'],
  [['WM'],'frozen raspberries'],
@@ -241,7 +241,7 @@ const CAT=[
  [['CW','CB'],'tortillas','tortilla bread','wraps'],
  [['CW','CB'],'salmon'],
  [['AP'],'rice','basmati rice'],
- [['AP'],'shalgam','turnips']
+ [['AP','WF'],'shalgam','turnips']
 ];
 // known branches (approximate spots, wider radius); "I'm here" adds exact ones
 const PRESET=[{s:'CW',lat:28.4959,lng:-81.4238,r:500},{s:'CB',lat:28.404,lng:-81.406,r:500}];
@@ -497,6 +497,7 @@ function nextUnknown(){
 
 // ---------- store choice: exclusive / buy from (or) / any store ----------
 const PHYS=['CW','CB','SP','AL','WF','WM','AP'];
+if(!st.fix3){Object.entries(st.cat).forEach(([k,v])=>{const m=IDX.find(([n])=>n===k);if(m&&m[2]==='produce'&&v.length&&!v.includes('WF'))v.push('WF')});if(st.cat.produce&&st.cat.produce.length&&!st.cat.produce.includes('WF'))st.cat.produce.push('WF');st.fix3=1;save()}
 // items set to 'Any store' before Whole Foods existed include it too
 Object.values(st.cat).forEach(v=>{if(['CW','CB','SP','AL','WM','AP'].every(x=>v.includes(x))&&!v.includes('WF'))v.push('WF')});
 const modeOf=ss=>!ss.length?'ex':PHYS.every(s=>ss.includes(s))?'any':ss.length===1?'ex':'or';
