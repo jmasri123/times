@@ -430,7 +430,7 @@ function sessionView(){
   if(c.cat==='burpee')h+=`<div class="card" style="text-align:center;padding:28px 12px"><div style="font-size:64px;font-weight:800;line-height:1">${burpeeTotal(c)}</div><div class="mut" style="font-size:17px;margin-bottom:18px">burpees · ${c.bsets||0} round${c.bsets===1?'':'s'}</div>${bRun?'':`<button class="big" style="font-size:22px;padding:20px" data-act="bstart">▶ Start ${c.bper||10} burpees</button>`}</div>`;
   const seqDone=new Set();
   c.exs.forEach((e,ei)=>{
-    if(!editMode&&e.pair&&c.exs.some(x=>x.pair===e.pair&&x.hub)){
+    if(!editMode&&e.pair&&c.exs.some(x=>x.pair===e.pair&&(x.hub||x.seq))){
       if(seqDone.has(e.pair))return;seqDone.add(e.pair);
       const pc=PAIRC[[...new Set(c.exs.filter(x=>x.pair).map(x=>x.pair))].indexOf(e.pair)%PAIRC.length];
       const st=groupSteps(c,e.pair),nx=groupNext(c,e.pair),mem=c.exs.filter(x=>x.pair===e.pair);
@@ -784,9 +784,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view!=='s
 load();
 S.start='';
 {const fixAssist=list=>{const f=re=>list.find(e=>re.test(e.name||''));const ch=f(/chin/i),dp=f(/dip/i),bi=f(/bicep/i);
-    if(!ch||!dp||!bi)return;[ch,dp,bi].forEach(e=>e.pair='X');dp.hub=true;
+    if(!ch||!dp||!bi)return;[ch,dp,bi].forEach(e=>{e.pair='X';e.seq=true;delete e.hub});
     const rest=list.filter(e=>![ch,dp,bi].includes(e));const first=list.indexOf([ch,dp,bi].sort((a,b)=>list.indexOf(a)-list.indexOf(b))[0]);
-    const before=rest.filter(e=>list.indexOf(e)<first),after=rest.filter(e=>list.indexOf(e)>first);list.splice(0,list.length,...before,ch,dp,bi,...after)};
+    const before=rest.filter(e=>list.indexOf(e)<first),after=rest.filter(e=>list.indexOf(e)>first);list.splice(0,list.length,...before,ch,bi,dp,...after)};
   S.templates.filter(t=>/upper body assist/i.test(t.name)).forEach(t=>fixAssist(t.ex));
   if(S.cur&&/upper body assist/i.test(S.cur.name))fixAssist(S.cur.exs);save()}
 if(typeof S.song==='string'){S.song=false;save()}
