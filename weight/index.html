@@ -181,8 +181,8 @@ const dates=c=>Object.keys(D).filter(k=>k.startsWith(c+'/')).map(k=>k.slice(c.le
 function goal(){
   let x=S.dexa;const k=dates('dexa').filter(q=>S.start&&q>=S.start.date).pop();
   if(k&&D['dexa/'+k].bf>0&&!(x&&x.date>k))x={date:k,pct:+D['dexa/'+k].bf,kg:+D['dexa/'+k].kg};
-  if(x&&x.pct>0){const w=x.kg||(W[x.date]?W[x.date].kg:avgAt(x.date));
-    if(w){const g=r1(w*(1-x.pct/100)/(1-(S.targetFat||20)/100));return{lo:g,hi:g,x}}
+  if(x&&x.pct>0&&S.targetFat){const w=x.kg||(W[x.date]?W[x.date].kg:avgAt(x.date));
+    if(w){const g=r1(w*(1-x.pct/100)/(1-S.targetFat/100));return{lo:g,hi:g,x}}
     return{lo:S.goalLow,hi:S.goalHigh,x,need:true}}
   return S.goalLow?{lo:S.goalLow,hi:S.goalHigh}:null}
 const saved=()=>mode==='kg'?W[sel]?.kg:mode==='cal'?M[sel]:(S.dexa&&S.dexa.date===sel?S.dexa.pct:undefined);
@@ -197,7 +197,7 @@ const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Num
 const mealsOf=k=>{const o=ONCE[k]||{},d=WEEK[dt(k).getDay()],odd=Math.floor(diff('2026-12-28',k)/7)&1,pk=a=>a.map(x=>Array.isArray(x)?x[odd]:x);
   return o.M||[['Meal 1',[...pk(d.m),...DAILY1],d.m.length],['Dinner',[...pk(d.d),...(o.e||DAILY2)],d.d.length]]};
 // Results. Only names and usual limits live here; the numbers are saved on the device. [key, name, unit, low, high]
-const SCAN=[['bf','Body fat','%',0,20],['fat','Fat','kg'],['lean','Lean mass','kg'],['vat','Visceral fat','lb',0,1],['trunk','Trunk fat','%'],['ag','Belly to hip fat ratio','',0,1],['kg','Weight','kg'],['t','Bone density','',-1,999]];
+const SCAN=[['bf','Body fat','%'],['fat','Fat','kg'],['lean','Lean mass','kg'],['vat','Visceral fat','lb',0,1],['trunk','Trunk fat','%'],['ag','Belly to hip fat ratio','',0,1],['kg','Weight','kg'],['t','Bone density','',-1,999]];
 const LAB=[['ldl','LDL','mg/dL',0,99],['a1c','A1c','%',0,5.6],['glu','Fasting glucose','mg/dL',65,99],['hdl','HDL','mg/dL',40,999],['tg','Triglycerides','mg/dL',0,149],['tc','Total cholesterol','mg/dL',0,199],['nhdl','Non-HDL cholesterol','mg/dL',0,129],['lpa','Lipoprotein(a)','nmol/L',0,74]];
 const LAB2=[['egfr','eGFR (kidneys)','',60,999],['crea','Creatinine','mg/dL',.6,1.29],['bun','Urea nitrogen','mg/dL',7,25],['alt','ALT (liver)','U/L',9,46],['ast','AST (liver)','U/L',10,40],['alp','Alkaline phosphatase','U/L',36,130],['bili','Bilirubin','mg/dL',.2,1.2],['alb','Albumin','g/dL',3.6,5.1],['prot','Total protein','g/dL',6.1,8.1],['na','Sodium','mmol/L',135,146],['k','Potassium','mmol/L',3.5,5.3],['cl','Chloride','mmol/L',98,110],['co2','Carbon dioxide','mmol/L',20,32],['ca','Calcium','mg/dL',8.6,10.3],['tsh','TSH (thyroid)','mIU/L',.4,4.5],['psa','PSA','ng/mL',0,4],['hgb','Hemoglobin','g/dL',13.2,17.1],['hct','Hematocrit','%',39.4,51.1],['wbc','White cells','K/uL',3.8,10.8],['rbc','Red cells','M/uL',4.2,5.8],['plt','Platelets','K/uL',140,400]];
 let pasting=false;
@@ -210,7 +210,7 @@ function results(){
   const table=(rows,ks,g,next,head)=>{ks=ks.slice(-2);const base=ks.length?+g(ks[0]).lean:0;
     const e=v=>String(v).replace(/[&<>"]/g,'');
     return`<table><thead><tr><th>${head}</th>${ks.map(k=>`<th>${short(k)}<br>${k.slice(0,4)}</th>`).join('')}${next?`<th>Next<br>${e(next)}</th>`:''}</tr></thead><tbody>`+
-    rows.map(([id,n,u,lo,hi])=>{const kp=id==='lean'&&base?base:0,l=lim(lo,hi,kp);
+    rows.map(([id,n,u,lo,hi])=>{if(id==='bf'&&S.targetFat){lo=0;hi=+S.targetFat}const kp=id==='lean'&&base?base:0,l=lim(lo,hi,kp);
       return`<tr><th>${n}<small>${[l,u].filter(Boolean).join(' ')}</small></th>${ks.map(k=>{const v=g(k)[id];if(v===undefined||v===null||v==='')return'<td class="n">–</td>';
         const q=+v,c=kp?(q>=kp-.5?'g':'b'):hi===undefined?'':q>=lo&&q<=hi?'g':'b';return`<td class="${c}">${e(v)}</td>`}).join('')}${next?'<td class="n">·</td>':''}</tr>`}).join('')+'</tbody></table>'};
   const ls=dates('labs'),nd=nx.dexaDate&&!dx.some(k=>k>=nx.dexaDate)?short(nx.dexaDate):'',nl=nx.labsFrom&&!ls.some(k=>k>=nx.labsFrom)?nx.labs||'':'',lg=k=>get('labs',k);
