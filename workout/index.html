@@ -313,7 +313,7 @@ function nextCat(){
   const h=hist();return h.indexOf(lc)<h.indexOf(ls)?'core':'strength';
 }
 function variants(cat,gym){
-  const ok=t=>t.cat===cat&&!t.paused&&t.gyms.includes(gym);
+  const ok=t=>t.cat===cat&&!t.paused&&t.gyms.includes(gym)&&t.ex.length>0;
   let ids=S.templates.filter(ok).map(t=>t.id);
   if(cat==='hiit'&&ids.length>1){const lh=lastOf(s=>s.cat==='hiit');
     const lastWasCF=lh&&/^cf_/.test(lh.wid);
@@ -473,13 +473,13 @@ function historyView(){
 }
 let delArm=null;
 function tplView(){
-  return S.templates.map((t,ti)=>`<div class="card tpl"><div class="row"><input class="nm" data-tf="name" data-t="${ti}" value="${esc(t.name)}"><span class="tag">${CATN[t.cat]}</span></div>
+  return `<button class="big" style="margin-bottom:10px" data-act="newwk">+ Workout</button>`+S.templates.map((t,ti)=>`<div class="card tpl"><div class="row"><input class="nm" data-tf="name" data-t="${ti}" value="${esc(t.name)}"><span class="tag">${CATN[t.cat]}</span></div>
    <div class="row mut" style="margin:6px 0;flex-wrap:wrap">${Object.entries(GYMS).map(([g,l])=>`<label class="row" style="gap:3px"><input type="checkbox" data-tg="${g}" data-t="${ti}" ${t.gyms.includes(g)?'checked':''}>${l}</label>`).join('')}
 
    ${true?`<label class="row" style="gap:3px"><input type="checkbox" data-tp="1" data-t="${ti}" ${t.paused?'checked':''}>Paused</label>`:''}</div>
    <div class="er ${t.id==='lower'?'s5w':t.cat==='strength'?'s5':''} mut" style="font-size:11px"><span></span><span>Exercise${t.cat==='strength'&&t.id!=='lower'?' · all 5×5':''}</span>${t.id==='lower'?'<span>Walk</span>':t.cat==='strength'?'':'<span>Sets</span><span>Reps</span>'}<span>Load</span><span></span></div>
    ${t.ex.map((e,ei)=>`<div class="er ${t.id==='lower'?'s5w':t.cat==='strength'?'s5':''}"><span class="mv"><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="-1" ${ei?"":"disabled"}>▲</button><button data-act="tmv" data-t="${ti}" data-e="${ei}" data-d="1" ${ei<t.ex.length-1?"":"disabled"}>▼</button></span><input data-ef="name" data-t="${ti}" data-e="${ei}" value="${esc(e.name)}" placeholder="New exercise">${t.id==='lower'?`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}">`:t.cat==='strength'?'':`<input type="number" data-ef="sets" data-t="${ti}" data-e="${ei}" value="${e.sets}"><input type="number" data-ef="${e.kind==='time'?'secs':'reps'}" data-t="${ti}" data-e="${ei}" value="${e.kind==='time'?e.secs:e.reps}" ${e.kind==='count'?'disabled':''}>`}<input ${e.loads?'type="text" inputmode="decimal"':'type="number" step="any"'} data-ef="load" data-t="${ti}" data-e="${ei}" value="${e.loads?e.loads.join(','):e.load}"><button class="x" data-act="trm" data-t="${ti}" data-e="${ei}">×</button></div>`).join('')}
-   <button class="ghost" style="margin-top:6px" data-act="tadd" data-t="${ti}">+ Exercise</button></div>`).join('')+
+   <div class="row" style="justify-content:space-between;margin-top:6px"><button class="ghost" data-act="tadd" data-t="${ti}">+ Exercise</button>${/^w\d/.test(t.id)?`<button class="ghost x" data-act="tdel" data-t="${ti}">${delArm==='T'+t.id?'Tap again to delete':'Delete workout'}</button>`:''}</div></div>`).join('')+
    `<p class="mut">Changes here apply from the next session. Reps column shows seconds for timed moves.</p>`;
 }
 
@@ -719,6 +719,17 @@ document.addEventListener('click',ev=>{
     case 'save':saveSession();break;
     case 'close':closeDlg();break;
     case 'discard':if(confirm('Discard this workout?')){S.cur=null;timers={};view='home';save();closeDlg();render()}break;
+    case 'newwk':dlg(`<h3>New workout</h3><input id="nwname" placeholder="Name" style="width:100%;margin-bottom:12px;font-size:20px">
+      <div class="mut" style="margin-bottom:6px">Type (where it goes in the rotation)</div>
+      <div class="seg" style="margin-bottom:14px">${['hiit','strength','core'].map((c,i)=>`<button class="${i?'':'on'}" data-act="nwcat" data-v="${c}">${CATN[c]}</button>`).join('')}</div>
+      <div class="row" style="gap:14px">${Object.entries(GYMS).map(([g,l])=>`<label class="row" style="gap:4px"><input type="checkbox" class="nwgym" value="${g}" checked>${l}</label>`).join('')}</div>
+      <button class="big" data-act="nwok">Create</button><button class="ghost" style="margin-top:8px" data-act="close">Cancel</button>`);setTimeout(()=>{const n=$('#nwname');n&&n.focus()},50);break;
+    case 'nwcat':document.querySelectorAll('[data-act=nwcat]').forEach(x=>x.classList.toggle('on',x===b));break;
+    case 'nwok':{const name=$('#nwname').value.trim();if(!name){toast('Give it a name');break}
+      const cat=(document.querySelector('[data-act=nwcat].on')||{}).dataset?.v||'hiit';const gyms=[...document.querySelectorAll('.nwgym:checked')].map(x=>x.value);
+      if(!gyms.length){toast('Pick at least one gym');break}
+      S.templates.push({id:'w'+Date.now(),name,cat,gyms,ex:[]});save();closeDlg();render();window.scrollTo(0,document.body.scrollHeight);toast('Now add its exercises');break}
+    case 'tdel':{const t=S.templates[+b.dataset.t];if(delArm==='T'+t.id){S.templates.splice(+b.dataset.t,1);delArm=null;save()}else delArm='T'+t.id;render();break}
     case 'hedit':histEdit(v);break;
     case 'hsave':histSave(v);break;
     case 'del':if(delArm===v){S.sessions=S.sessions.filter(x=>x.id!==v);delArm=null;save()}else delArm=v;render();break;
