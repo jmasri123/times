@@ -37,24 +37,26 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 <div id="note" role="status">Loading your weights…</div>
 </div></header>
 <style>
-#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:10px 4px;flex:none}
-#stats>*{text-align:left;padding:0;line-height:1.25;font-size:13px;color:var(--mute)}
-#stats strong{display:block;font-size:22px;font-weight:800;color:var(--ink);line-height:1.2;white-space:nowrap}
-#stats .g{color:var(--good)}#stats .b{color:var(--bad)}
+.st{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:10px 4px;flex:none}
+.st>*{text-align:left;padding:0;line-height:1.25;font-size:13px;color:var(--mute)}
+.st strong{display:block;font-size:22px;font-weight:800;color:var(--ink);line-height:1.2;white-space:nowrap}
+.st .g{color:var(--good)}.st .b{color:var(--bad)}
 #goal u{color:var(--good);text-underline-offset:2px}
 #chart{flex:1 1 130px;min-height:120px;display:block;width:100%;touch-action:manipulation}
 #cw{flex:1;display:flex;min-height:120px;position:relative}
 #bk{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;color:var(--mute);padding:10px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 #chart text{font:600 13px Archivo,system-ui,sans-serif}
-#burn{display:block;text-align:left;font-size:14px;color:var(--mute);min-height:32px;padding-block:4px;flex:none}
-#burn b{color:var(--ink);font-weight:800}#burn u{text-underline-offset:2px}
 </style>
-<div class="in" id="stats">
+<div class="in st" id="stats">
 <div><strong id="avg">–</strong><span id="avgs">7-day average</span></div>
 <div><strong id="chg">–</strong><span id="chgs">since the start</span></div>
 <button id="goal"><strong id="gv">–</strong><span id="gs">goal</span></button>
 </div>
-<button class="in" id="burn"></button>
+<div class="in st" id="mst">
+<div><strong id="mb">–</strong><span>burned a day</span></div>
+<div><strong id="ma">–</strong><span>Move average</span></div>
+<div><strong id="me">–</strong><span id="mes">eaten a day</span></div>
+</div>
 <div class="in" id="cw"><svg id="chart" role="img" aria-label="Weight over time. Lighter is higher; the green band at the top is the goal."></svg><button id="bk">Copy backup</button></div>
 <style>
 #pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:50px;gap:6px;padding-block:8px calc(env(safe-area-inset-bottom,0px) + 12px);flex:none}
@@ -90,15 +92,15 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 .ck[aria-pressed=true] i{background:var(--good);border-color:var(--good)}
 .ck[aria-pressed=true] i::after{content:'';width:7px;height:13px;margin-top:-4px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(45deg)}
 .ck:disabled{opacity:1}.ck:disabled i{display:none}
-#tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
+#tabs{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
 #tabs button{height:48px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
 #tabs button[aria-pressed=true]{color:var(--ink);font-weight:800;border-color:light-dark(#1c46c9,#7d9bff)}
 #pad{padding-bottom:8px!important}
-.plan #stats,.plan #burn,.plan #cw,.plan #pad,body:not(.plan) #plan{display:none}
+.plan .st,.plan #cw,.plan #pad,body:not(.plan) #plan,.move #stats,.move #bk,body:not(.move) #mst{display:none}
 .plan #read{font-size:clamp(38px,12vw,54px);letter-spacing:-.02em;white-space:normal}.plan #read small{display:none}
 </style>
 <div class="in" id="plan"></div>
-<div id="tabs"><button id="tp">Plan</button><button id="tw">Weight</button></div>
+<div id="tabs"><button id="tp">Plan</button><button id="tw">Weight</button><button id="tm">Move</button></div>
 <script>{
 // The weekly plan. Mirrors the "Weekly meal schedule" doc: change both together.
 // id: [what it says, calories]. Keep ids when wording changes: saved days refer to them.
@@ -109,18 +111,14 @@ sw:['150 g COOKED sweet potato',135],chi:['270 g RAW chicken breast',325],beef:[
 bro:['Chicken broth, skimmed and salted',20],shr:['60–90 g shredded chicken',125],y170:['170 g yogurt',100],wal4:['4 walnut halves',50],ban:['½ banana',50],egg2:['2 eggs',140],sw250:['250 g COOKED sweet potato',225],sw250b:['250 g COOKED sweet potato',225],zuc:['Zucchini',30],zuco:['Zucchini with olive oil',90],chi150:['150 g chicken',250]};
 const DAILY1=['yog','whey','col','ber','wal','ew'],DAILY2=['salad','len','cot','date'],HALF=['salad','len2','cot','date'];
 const SALAD='1 tomato, 1 small cucumber, 1 shallot, 1 garlic clove, ½ avocado (70 g), a handful of red arugula, 1 tbsp olive oil, 1 tbsp balsamic vinegar, ¼ cup sauerkraut, ¼ cup kimchi.';
-const STR=(n,l)=>({t:'Strength '+n,s:'27 min, before Meal 1',l,p:'3 rounds of each pair, back to back, 12 easy reps, then rest 60 sec. Exhale on the effort. Stop with 3 reps left. No added weight for now.'});
-const A=STR('A',['Bench press 35 lb + Up back row 35 lb','Leg press, light + Leg curl','Triceps push-down 55 lb + Biceps curl 25 lb']);
-const B=STR('B',['Chin-up, 100 lb assist + Seated overhead press 25 lb','Leg extension + Glute bridge','Dip, 80 lb assist + Low back row 35 lb']);
-const C=STR('C',['Biceps chin-up, 100 lb assist + Bench press 35 lb','Low step-up + Leg curl','Low back row 35 lb + Seated overhead press 25 lb']);
-const HIIT={t:'HIIT',s:'20 min, before Meal 1',l:['Warm up 5–10 min','10 rounds: 1 min hard, 1 min easy, on a bike or incline treadmill']};
+const STR={t:'Strength',s:'Before Meal 1'},HIIT={t:'HIIT',s:'Before Meal 1'};
 const WALK={t:'Easy walk',s:'No hard workout today'},REST={t:'Rest day',s:'Or an easy walk'};
 // Sunday first. d2 may be [week 1, week 2]: the two alternate, week 1 starting Dec 28, 2026.
-const WEEK=[{w:REST,m:['sun'],d:['chi']},{w:A,m:['oats'],d:[['sar','tun1'],'sw']},{w:HIIT,m:['buck'],d:['beef']},{w:B,m:['oats','egg'],d:['chi','sw']},{w:HIIT,m:['buck'],d:[['mac','tun2']]},{w:C,m:['oats','egg'],d:['chi','sw']},{w:HIIT,m:['buck'],d:['beef']}];
+const WEEK=[{w:REST,m:['sun'],d:['chi']},{w:STR,m:['oats'],d:[['sar','tun1'],'sw']},{w:HIIT,m:['buck'],d:['beef']},{w:STR,m:['oats','egg'],d:['chi','sw']},{w:HIIT,m:['buck'],d:[['mac','tun2']]},{w:STR,m:['oats','egg'],d:['chi','sw']},{w:HIIT,m:['buck'],d:['beef']}];
 const ONCE={
 '2026-12-26':{w:{t:'Rest day',s:'Small meals tonight'},M:[['7:00 pm',['bro','shr']],['8:30 pm',['y170','wal4','ban','sw']]]},
 '2026-12-27':{w:{t:'Rest day',s:'Optional easy walk, 3–4 pm'},M:[['9 am',['yog','whey','oats','ber']],['1 pm',['egg2','sw250','zuc']],['Dinner, 6–7 pm',['chi150','sw250b','zuco']]]},
-'2026-12-28':{w:{...A,s:'Keep it light today'},e:HALF},'2026-12-29':{w:WALK,e:HALF},'2026-12-30':{e:HALF}};
+'2026-12-28':{w:{...STR,s:'Keep it light today'},e:HALF},'2026-12-29':{w:WALK,e:HALF},'2026-12-30':{e:HALF}};
 // Everything is saved on this device only. No personal numbers belong in this file: the repository is public.
 // A backup link carries the data after the #, which browsers never send to the server.
 const LS='weight-v1',D={},subs=[];let storeOk=true;
@@ -162,10 +160,10 @@ function goal(){
 const saved=()=>mode==='kg'?W[sel]?.kg:mode==='cal'?M[sel]:(S.dexa&&S.dexa.date===sel?S.dexa.pct:undefined);
 
 // Morning opens on the weight until it is saved, 8 pm on opens on today's Move, and the rest of the day on the plan.
-let skipped='',view='',seen='';
+let view='',seen='';
 const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
 function pick(){if(!ready||buf!==null||busy)return;const h=new Date().getHours(),k=calDay();
-  if(Object.keys(D).length&&(h>=20||h<4)&&!M[k]&&skipped!==k){mode='cal';sel=k;view=''}
+  if(Object.keys(D).length&&(h>=20||h<4)&&!M[k]){mode='cal';sel=k;view='move'}
   else{mode='kg';sel=today();view=!Object.keys(D).length||(h>=4&&h<12&&!W[sel]&&seen!==sel)?'':'plan'}}
 const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
 const mealsOf=k=>{const o=ONCE[k]||{},d=WEEK[dt(k).getDay()],odd=Math.floor(diff('2026-12-28',k)/7)&1,pk=a=>a.map(x=>Array.isArray(x)?x[odd]:x);
@@ -177,8 +175,7 @@ function plan(){
     $('plan').dataset.k=sel+fut;$('plan').scrollTop=0;
     const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${num(a.reduce((t,x)=>t+F[x][1],0))}</span></button>`;
     const row=(x,b)=>`<li${b?' class="x"':''}>${x==='salad'?`<details><summary>Salad</summary><p>${SALAD}</p></details>`:`<div>${F[x][0]}</div>`}${pill([x],'Ate '+F[x][0])}</li>`;
-    $('plan').innerHTML=(w.l?'<ul>'+w.l.map(x=>`<li>${x}</li>`).join('')+'</ul>'+(w.p?`<details><summary>How to do it</summary><p>${w.p}</p></details>`:''):'')+
-      ms.map(([h,a,n])=>`<h2><span>${h}</span>${pill(a,'Ate all of '+h)}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')}
+    $('plan').innerHTML=ms.map(([h,a,n])=>`<h2><span>${h}</span>${pill(a,'Ate all of '+h)}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')}
   const e=eaten(sel);
   for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
   const tot=ms.reduce((t,m)=>t+m[1].reduce((q,x)=>q+F[x][1],0),0);
@@ -188,14 +185,14 @@ async function tick(b){
   for(const x of a)if(on)delete n[x];else if(!(x in n))n[x]=F[x][1];
   msg='';undo=null;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({i:n}):await d.delete()}catch(e){fail()}draw()}
 function draw(){
-  document.body.className=view;$('tp').setAttribute('aria-pressed',view==='plan');$('tw').setAttribute('aria-pressed',view!=='plan');
+  document.body.className=view;$('tp').setAttribute('aria-pressed',view==='plan');$('tw').setAttribute('aria-pressed',view==='');$('tm').setAttribute('aria-pressed',view==='move');
   if(view==='plan'){const t=today();
     $('day').textContent=(sel===t?'Today, ':sel===add(t,1)?'Tomorrow, ':'')+nice(sel);$('next').disabled=false;
     const n=$('note'),sub=plan();n.textContent=msg||sub[0]+' · ';if(!msg){const b=document.createElement('strong');b.textContent=sub[1];n.append(b)}
     if(undo&&msg){const u=document.createElement('button');u.textContent='Undo';u.onclick=()=>{view='';doUndo()};n.append(' ',u)}
     return}
   const t=today(),sv=saved(),cur=buf!==null?buf:sv!==undefined?String(sv):'';
-  $('day').textContent=(mode==='fat'?'DEXA body fat, ':mode==='cal'?'Move calories, ':sel===t?'Today, ':'')+nice(sel);
+  $('day').textContent=(mode==='fat'?'DEXA body fat, ':sel===t?'Today, ':'')+nice(sel);
   $('next').disabled=sel>=t;
   const r=$('read');r.className=cur?'':'empty';
   r.firstChild.textContent=cur?(mode!=='cal'&&buf===null&&!cur.includes('.')?cur+'.0':cur):mode==='cal'?'---':'--.-';
@@ -209,13 +206,12 @@ function draw(){
   let m=msg;
   if(!m&&ready){
     if(mode==='fat')m='Type your DEXA result, or tap the goal again to go back';
-    else if(mode==='cal'&&buf===null)m=sv!==undefined?'Saved':'The Move number on your Apple Watch';
+    else if(mode==='cal'&&buf===null)m=sv!==undefined?'Saved':'Type the Move number from your watch';
     else if(buf!==null)m=buf&&!ok&&buf.length>3?'Check the number':'';
     else if(sv!==undefined)m=W[sel].skip?'Not counted in averages':'Saved';
     else m=Object.keys(D).length?'Type your weight':'Nothing saved here yet. Open your setup link.'}
   n.append(m);
   if(undo&&msg){const u=document.createElement('button');u.textContent='Undo';u.onclick=doUndo;n.append(' ',u)}
-  if(mode==='cal'&&buf===null&&!busy){const u=document.createElement('button');u.textContent=sv===undefined?'Skip':'Done';u.onclick=()=>{skipped=sel;mode='kg';go(today())};n.append(' ',u)}
   stats();chart()}
 
 // Food estimate: energy burned plus what the change in weight says, over two weeks.
@@ -227,18 +223,20 @@ function food(k){
   if(c<10||n(k)<4||n(a)<4)return{few:true};
   return{ate:Math.round((S.rest+s/c+(avgAt(k)-avgAt(a))*7700/14)/50)*50}}
 function burn(){
-  const el=$('burn');el.textContent='';const B=(t)=>{const b=document.createElement('b');b.textContent=t;el.append(b)};
-  const ks=Object.keys(M).sort(),l=ks[ks.length-1];
-  if(!l||!S.rest){const u=document.createElement('u');u.textContent='Add Move calories from your watch';el.append(u);return}
-  let s=0,c=0;for(let i=0;i<7;i++){const m=M[add(l,-i)];if(m){s+=m;c++}}
-  const k=lastKey(),f=k?food(k):{};
-  el.append('Burning ');B(Math.round((S.rest+s/c)/10)*10);
-  el.append(' (Move ');B(Math.round(s/c));el.append(')');
+  const ks=Object.keys(M).sort(),l=ks[ks.length-1];let a=0;
+  if(l){let s=0,c=0;for(let i=0;i<7;i++){const m=M[add(l,-i)];if(m){s+=m;c++}}a=s/c}
+  $('ma').textContent=a?num(Math.round(a)):'–';$('mb').textContent=a&&S.rest?num(Math.round((S.rest+a)/10)*10):'–';
   // Checked food: average of the last 7 finished days that were really logged. Dec 26-27 were for testing.
   let q=0,z=0;for(let i=1;i<=7;i++){const d=add(today(),-i),t=d>='2026-12-28'?sum(eaten(d)):0;if(t>=800){q+=t;z++}}
-  if(z){el.append(', ate ');B(Math.round(q/z/10)*10)}
-  if(f.ate){el.append(z?', by weight ~':', eating about ');B(f.ate)}
-  else if(f.from&&!z)el.append(', food from '+short(f.from));}
+  const k=lastKey(),f=k?food(k):{},e=z?Math.round(q/z/10)*10:f.ate;
+  $('me').textContent=e?num(e):'–';$('mes').textContent=z&&f.ate?'eaten, '+num(f.ate)+' by weight':'eaten a day'}
+function bars(el,w,h){
+  const n=14,t=today(),v=[...Array(n)].map((_,i)=>add(t,i-n+1)),B=h-22,mx=Math.max(900,...v.map(k=>M[k]||0))*1.12,g=(w+6)/n;let o='';
+  v.forEach((k,i)=>{const m=M[k],x=i*g,y=B-(m||0)/mx*(B-4),on=k===sel;
+    o+=m?`<rect x="${x}" y="${y}" width="${g-6}" height="${B-y}" rx="3" fill="${on?'var(--ink)':'var(--mute)'}"/>`:`<rect x="${x}" y="${B-3}" width="${g-6}" height="3" fill="${on?'var(--ink)':'var(--line)'}"/>`;
+    if(m&&on)o+=`<text x="${Math.min(Math.max(x+(g-6)/2,14),w-14)}" y="${y-5}" text-anchor="middle" fill="var(--ink)">${m}</text>`});
+  o+=`<text x="0" y="${h-4}" fill="var(--mute)">${short(v[0])}</text><text x="${w}" y="${h-4}" text-anchor="end" fill="var(--mute)">Today</text>`;
+  el.innerHTML=o;el.onclick=e=>go(v[Math.min(n-1,Math.max(0,Math.floor((e.clientX-el.getBoundingClientRect().left)/g)))])}
 
 function stats(){
   burn();
@@ -256,7 +254,7 @@ function stats(){
   u.textContent=g.x?'goal, '+g.x.pct+'% now':'est. goal kg';s.append(u)}
 
 function chart(){
-  const el=$('chart'),w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
+  const el=$('chart'),w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;if(view==='move')return bars(el,w,h);
   const g=goal(),ks=Object.keys(W).sort(),t=today();
   const x0=S.start?S.start.date:ks[0]||t,x1=[add(t,7),add(x0,30)].sort().pop();
   const vals=ks.map(k=>W[k].kg).concat(S.start?S.start.kg:[],g?[g.lo,g.hi]:[]);
@@ -306,7 +304,7 @@ async function save(){
     busy=false;draw();return}
   if(mode==='cal'){
     const k=sel,old=M[k];busy=true;draw();
-    try{await putM(k,rm?undefined:v);undo={m:k,old};msg=rm?'Removed.':'Saved for '+short(k)+'.';buf=null;mode='kg';sel=today()}catch(e){fail()}
+    try{await putM(k,rm?undefined:v);undo={m:k,old};msg=rm?'Removed.':'Saved.';buf=null}catch(e){fail()}
     busy=false;draw();return}
   const old=W[sel]||null;
   if(!rm&&!sure){const ks=Object.keys(W).filter(k=>k!==sel).sort((a,b)=>Math.abs(diff(a,sel))-Math.abs(diff(b,sel)));
@@ -316,17 +314,17 @@ async function save(){
   busy=false;sure=false;draw()}
 async function doUndo(){
   const u=undo;if(!u||busy)return;busy=true;draw();
-  try{if('dexa'in u){const nx={...S};if(u.dexa)nx.dexa=u.dexa;else delete nx.dexa;await db.doc('settings/main').set(nx);S=nx}else if(u.m)await putM(u.m,u.old);else{await put(u.k,u.old);mode='kg';sel=u.k}undo=null;msg='Undone.'}catch(e){fail()}
+  try{if('dexa'in u){const nx={...S};if(u.dexa)nx.dexa=u.dexa;else delete nx.dexa;await db.doc('settings/main').set(nx);S=nx}else if(u.m){await putM(u.m,u.old);mode='cal';view='move';sel=u.m}else{await put(u.k,u.old);mode='kg';sel=u.k}undo=null;msg='Undone.'}catch(e){fail()}
   busy=false;draw()}
 
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
 $('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
-$('goal').onclick=()=>{if(mode==='cal')sel=today();mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
+$('goal').onclick=()=>{mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
 $('plan').addEventListener('click',e=>{const b=e.target.closest('.ck');if(b&&!b.disabled)tick(b)});
 $('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
 $('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
-$('burn').onclick=()=>{const c=mode!=='cal';mode=c?'cal':'kg';go(c?calDay():today())};
+$('tm').onclick=()=>{view='move';mode='cal';seen=today();go(calDay())};
 addEventListener('keydown',e=>{if(view==='plan'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='.'||e.key===',')press('.');else if(e.key==='Backspace')press('x');
   else if(e.key==='Enter'&&buf!==null){e.preventDefault();save()}});
