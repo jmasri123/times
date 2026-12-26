@@ -81,6 +81,15 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #plan p{margin:2px 0;font-size:16px;color:var(--mute)}
 #plan summary{cursor:pointer;color:var(--good);text-decoration:underline;text-underline-offset:3px}
 #plan details p{margin-top:6px}
+#plan h2{display:flex;justify-content:space-between;align-items:center}
+#plan li:has(.ck){display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2px 0}
+#plan li>:first-child{flex:1}
+.ck{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:84px;height:44px;padding:0;font-size:16px;font-weight:600;color:var(--mute)}
+.ck i{order:2;width:28px;height:28px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center}
+.ck[aria-pressed=true]{color:var(--good)}
+.ck[aria-pressed=true] i{background:var(--good);border-color:var(--good)}
+.ck[aria-pressed=true] i::after{content:'';width:7px;height:13px;margin-top:-4px;border:solid var(--bg);border-width:0 3px 3px 0;transform:rotate(45deg)}
+.ck:disabled{opacity:1}.ck:disabled i{display:none}
 #tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
 #tabs button{height:48px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
 #tabs button[aria-pressed=true]{color:var(--ink);font-weight:800;border-color:light-dark(#1c46c9,#7d9bff)}
@@ -92,9 +101,13 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 <div id="tabs"><button id="tp">Plan</button><button id="tw">Weight</button></div>
 <script>{
 // The weekly plan. Mirrors the "Weekly meal schedule" doc: change both together.
-const OATS='¼ cup (26 g) DRY oats',BUCK='¼ cup (40 g) DRY buckwheat',EGG='1 whole egg',SWEET='150 g COOKED sweet potato',CHICK='270 g RAW chicken breast',BEEF='200 g COOKED London broil';
-const DAILY1=['¾ cup yogurt, 1 scoop whey, 1 scoop collagen, creatine','¾ cup berries, 8 walnut halves','¼ cup egg whites in 1 tsp olive oil'];
-const DAILY2=['*Salad','¼ cup DRY lentils','¾ cup lowfat cottage cheese','1 Deglet Noor date'];
+// id: [what it says, calories]. Keep ids when wording changes: saved days refer to them.
+const F={yog:['¾ cup yogurt',110],whey:['1 scoop whey',120],col:['1 scoop collagen + creatine',35],ber:['¾ cup berries',60],wal:['8 walnut halves',105],ew:['¼ cup egg whites, 1 tsp olive oil',75],
+oats:['¼ cup (26 g) DRY oats',105],buck:['¼ cup (40 g) DRY buckwheat',135],egg:['1 whole egg',70],sun:['2 whole eggs in 1 tsp butter, or ½ croissant',175],
+salad:['Salad',330],len:['¼ cup DRY lentils',170],len2:['2 tbsp DRY lentils (half portion)',85],cot:['¾ cup lowfat cottage cheese',135],date:['1 Deglet Noor date',20],
+sw:['150 g COOKED sweet potato',135],chi:['270 g RAW chicken breast',325],beef:['200 g COOKED London broil',380],sar:['2 cans sardines',400],mac:['2 cans mackerel',260],tun1:['1 can Wild Planet + 1 can Safe Catch tuna',345],tun2:['2 cans Safe Catch tuna',330],
+bro:['Chicken broth, skimmed and salted',20],shr:['60–90 g shredded chicken',125],y170:['170 g yogurt',100],wal4:['4 walnut halves',50],ban:['½ banana',50],egg2:['2 eggs',140],sw250:['250 g COOKED sweet potato',225],sw250b:['250 g COOKED sweet potato',225],zuc:['Zucchini',30],zuco:['Zucchini with olive oil',90],chi150:['150 g chicken',250]};
+const DAILY1=['yog','whey','col','ber','wal','ew'],DAILY2=['salad','len','cot','date'],HALF=['salad','len2','cot','date'];
 const SALAD='1 tomato, 1 small cucumber, 1 shallot, 1 garlic clove, ½ avocado (70 g), a handful of red arugula, 1 tbsp olive oil, 1 tbsp balsamic vinegar, ¼ cup sauerkraut, ¼ cup kimchi.';
 const STR=(n,l)=>({t:'Strength '+n,s:'27 min, before Meal 1',l,p:'3 rounds of each pair, back to back, 12 easy reps, then rest 60 sec. Exhale on the effort. Stop with 3 reps left. No added weight for now.'});
 const A=STR('A',['Bench press 35 lb + Up back row 35 lb','Leg press, light + Leg curl','Triceps push-down 55 lb + Biceps curl 25 lb']);
@@ -103,11 +116,10 @@ const C=STR('C',['Biceps chin-up, 100 lb assist + Bench press 35 lb','Low step-u
 const HIIT={t:'HIIT',s:'20 min, before Meal 1',l:['Warm up 5–10 min','10 rounds: 1 min hard, 1 min easy, on a bike or incline treadmill']};
 const WALK={t:'Easy walk',s:'No hard workout today'},REST={t:'Rest day',s:'Or an easy walk'};
 // Sunday first. d2 may be [week 1, week 2]: the two alternate, week 1 starting Dec 28, 2026.
-const WEEK=[{w:REST,m:['2 whole eggs in 1 tsp butter, or ½ croissant'],d:[CHICK]},{w:A,m:[OATS],d:[['2 cans sardines','1 can Wild Planet + 1 can Safe Catch tuna'],SWEET]},{w:HIIT,m:[BUCK],d:[BEEF]},{w:B,m:[OATS,EGG],d:[CHICK,SWEET]},{w:HIIT,m:[BUCK],d:[['2 cans mackerel','2 cans Safe Catch tuna']]},{w:C,m:[OATS,EGG],d:[CHICK,SWEET]},{w:HIIT,m:[BUCK],d:[BEEF]}];
-const HALF=DAILY2.map(x=>x.includes('lentils')?'2 tbsp DRY lentils (half portion this week)':x);
+const WEEK=[{w:REST,m:['sun'],d:['chi']},{w:A,m:['oats'],d:[['sar','tun1'],'sw']},{w:HIIT,m:['buck'],d:['beef']},{w:B,m:['oats','egg'],d:['chi','sw']},{w:HIIT,m:['buck'],d:[['mac','tun2']]},{w:C,m:['oats','egg'],d:['chi','sw']},{w:HIIT,m:['buck'],d:['beef']}];
 const ONCE={
-'2026-12-26':{w:{t:'Rest day',s:'Small meals tonight'},M:[['7:00 pm',['Chicken broth, skimmed and salted','60–90 g shredded chicken']],['8:30 pm',['170 g yogurt, 4 walnut halves','½ banana',SWEET]]]},
-'2026-12-27':{w:{t:'Rest day',s:'Optional easy walk, 3–4 pm'},M:[['9 am',['¾ cup yogurt, 1 scoop whey',OATS,'¾ cup berries']],['1 pm',['2 eggs','250 g COOKED sweet potato','Zucchini']],['Dinner, 6–7 pm',['150 g chicken','250 g COOKED sweet potato','Zucchini with olive oil']]]},
+'2026-12-26':{w:{t:'Rest day',s:'Small meals tonight'},M:[['7:00 pm',['bro','shr']],['8:30 pm',['y170','wal4','ban','sw']]]},
+'2026-12-27':{w:{t:'Rest day',s:'Optional easy walk, 3–4 pm'},M:[['9 am',['yog','whey','oats','ber']],['1 pm',['egg2','sw250','zuc']],['Dinner, 6–7 pm',['chi150','sw250b','zuco']]]},
 '2026-12-28':{w:{...A,s:'Keep it light today'},e:HALF},'2026-12-29':{w:WALK,e:HALF},'2026-12-30':{e:HALF}};
 // Everything is saved on this device only. No personal numbers belong in this file: the repository is public.
 // A backup link carries the data after the #, which browsers never send to the server.
@@ -117,7 +129,7 @@ const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delet
 function restore(){ // fills in what is missing, never overwrites
   const m=location.hash.match(/^#b=([\w-]+)$/);if(!m)return;
   try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))),n={...D};
-    for(const k in o)if(/^((weights|moves)\/\d{4}-\d\d-\d\d|settings\/main)$/.test(k)&&o[k]&&typeof o[k]==='object')n[k]=k==='settings/main'?{...o[k],...D[k]}:D[k]||o[k];
+    for(const k in o)if(/^((weights|moves|eaten)\/\d{4}-\d\d-\d\d|settings\/main)$/.test(k)&&o[k]&&typeof o[k]==='object')n[k]=k==='settings/main'?{...o[k],...D[k]}:D[k]||o[k];
     if(JSON.stringify(n)!==JSON.stringify(D))keep(n)}catch(e){}}
 restore();
 const backup=()=>location.href.split('#')[0]+'#b='+btoa(JSON.stringify(D)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -155,20 +167,31 @@ const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
 function pick(){if(!ready||buf!==null||busy)return;const h=new Date().getHours(),k=calDay();
   if(Object.keys(D).length&&(h>=20||h<4)&&!M[k]&&skipped!==k){mode='cal';sel=k;view=''}
   else{mode='kg';sel=today();view=!Object.keys(D).length||(h>=4&&h<12&&!W[sel]&&seen!==sel)?'':'plan'}}
+const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
+const mealsOf=k=>{const o=ONCE[k]||{},d=WEEK[dt(k).getDay()],odd=Math.floor(diff('2026-12-28',k)/7)&1,pk=a=>a.map(x=>Array.isArray(x)?x[odd]:x);
+  return o.M||[['Meal 1',[...pk(d.m),...DAILY1],d.m.length],['Dinner',[...pk(d.d),...(o.e||DAILY2)],d.d.length]]};
 function plan(){
-  const o=ONCE[sel]||{},d=WEEK[dt(sel).getDay()],w=o.w||d.w,odd=Math.floor(diff('2026-12-28',sel)/7)&1;
-  const li=(x,c)=>x[0]==='*'?`<li><details><summary>${x.slice(1)}</summary><p>${SALAD}</p></details></li>`:`<li${c?' class="x"':''}>${x}</li>`;
-  const ul=(a,b=[])=>'<ul>'+a.map(x=>li(Array.isArray(x)?x[odd]:x,b.length)).join('')+b.map(x=>li(x)).join('')+'</ul>';
+  const w=(ONCE[sel]||{}).w||WEEK[dt(sel).getDay()].w,ms=mealsOf(sel),fut=sel>today();
   $('read').className='';$('read').firstChild.textContent=w.t;
-  if($('plan').dataset.k===sel)return w.s;
-  $('plan').dataset.k=sel;$('plan').scrollTop=0;
-  $('plan').innerHTML=(w.l?ul(w.l)+(w.p?`<details><summary>How to do it</summary><p>${w.p}</p></details>`:''):'')+(o.M?o.M.map(([h,a])=>`<h2>${h}</h2>`+ul(a)).join(''):'<h2>Meal 1</h2>'+ul(d.m,DAILY1)+'<h2>Dinner</h2>'+ul(d.d,o.e||DAILY2));
-  return w.s}
+  if($('plan').dataset.k!==sel+fut){
+    $('plan').dataset.k=sel+fut;$('plan').scrollTop=0;
+    const pill=(a,l)=>`<button class="ck" data-ids="${a.join(' ')}" aria-label="${l}"${fut?' disabled':''}><i></i><span>${num(a.reduce((t,x)=>t+F[x][1],0))}</span></button>`;
+    const row=(x,b)=>`<li${b?' class="x"':''}>${x==='salad'?`<details><summary>Salad</summary><p>${SALAD}</p></details>`:`<div>${F[x][0]}</div>`}${pill([x],'Ate '+F[x][0])}</li>`;
+    $('plan').innerHTML=(w.l?'<ul>'+w.l.map(x=>`<li>${x}</li>`).join('')+'</ul>'+(w.p?`<details><summary>How to do it</summary><p>${w.p}</p></details>`:''):'')+
+      ms.map(([h,a,n])=>`<h2><span>${h}</span>${pill(a,'Ate all of '+h)}</h2><ul>${a.map((x,i)=>row(x,i<n)).join('')}</ul>`).join('')}
+  const e=eaten(sel);
+  for(const b of $('plan').querySelectorAll('.ck')){const on=b.dataset.ids.split(' ').every(x=>x in e);b.setAttribute('aria-pressed',on)}
+  const tot=ms.reduce((t,m)=>t+m[1].reduce((q,x)=>q+F[x][1],0),0);
+  return[w.s,fut?num(tot)+' cal':num(sum(e))+' of '+num(tot)+' cal']}
+async function tick(b){
+  const a=b.dataset.ids.split(' '),n={...eaten(sel)},on=a.every(x=>x in n);
+  for(const x of a)if(on)delete n[x];else if(!(x in n))n[x]=F[x][1];
+  msg='';undo=null;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({i:n}):await d.delete()}catch(e){fail()}draw()}
 function draw(){
   document.body.className=view;$('tp').setAttribute('aria-pressed',view==='plan');$('tw').setAttribute('aria-pressed',view!=='plan');
   if(view==='plan'){const t=today();
     $('day').textContent=(sel===t?'Today, ':sel===add(t,1)?'Tomorrow, ':'')+nice(sel);$('next').disabled=false;
-    const n=$('note'),sub=plan();n.textContent=msg||sub;
+    const n=$('note'),sub=plan();n.textContent=msg||sub[0]+' · ';if(!msg){const b=document.createElement('strong');b.textContent=sub[1];n.append(b)}
     if(undo&&msg){const u=document.createElement('button');u.textContent='Undo';u.onclick=()=>{view='';doUndo()};n.append(' ',u)}
     return}
   const t=today(),sv=saved(),cur=buf!==null?buf:sv!==undefined?String(sv):'';
@@ -211,8 +234,11 @@ function burn(){
   const k=lastKey(),f=k?food(k):{};
   el.append('Burning ');B(Math.round((S.rest+s/c)/10)*10);
   el.append(' (Move ');B(Math.round(s/c));el.append(')');
-  if(f.ate){el.append(', eating about ');B(f.ate)}
-  else if(f.from)el.append(', food from '+short(f.from));}
+  // Checked food: average of the last 7 finished days that were really logged. Dec 26-27 were for testing.
+  let q=0,z=0;for(let i=1;i<=7;i++){const d=add(today(),-i),t=d>='2026-12-28'?sum(eaten(d)):0;if(t>=800){q+=t;z++}}
+  if(z){el.append(', ate ');B(Math.round(q/z/10)*10)}
+  if(f.ate){el.append(z?', by weight ~':', eating about ');B(f.ate)}
+  else if(f.from&&!z)el.append(', food from '+short(f.from));}
 
 function stats(){
   burn();
@@ -296,6 +322,7 @@ async function doUndo(){
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
 $('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
 $('goal').onclick=()=>{if(mode==='cal')sel=today();mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
+$('plan').addEventListener('click',e=>{const b=e.target.closest('.ck');if(b&&!b.disabled)tick(b)});
 $('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
 $('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
