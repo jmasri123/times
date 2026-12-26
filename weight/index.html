@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Weight</title>
+<link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Weight">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1216);--ink:light-dark(#10141c,#eef1f6);--mute:light-dark(#5a6272,#a0a9b8);--line:light-dark(#dfe3ea,#2a303a);--key:light-dark(#f0f2f6,#1d222b);--band:light-dark(#1c46c9,#17358f);--good:light-dark(#0b7a3e,#4fd38a);--goodbg:light-dark(#d3f2e0,#123a26);--bad:light-dark(#c2246e,#ff7fb4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 Archivo,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #ffb300;outline-offset:-3px}
+button:disabled{opacity:.35;cursor:default}
+.in{width:100%;max-width:560px;margin:0 auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--band);color:#fff;padding-block:calc(env(safe-area-inset-top,0px) + 6px) 12px;flex:none}
+nav{display:flex;align-items:center;justify-content:space-between}
+nav button{width:48px;height:44px;font-size:28px;line-height:1}
+h1{font-size:17px;font-weight:600;margin:0;text-align:center}
+#read{font-size:clamp(60px,19vw,88px);line-height:1;font-weight:800;text-align:center;letter-spacing:-.03em;white-space:nowrap}
+#read small{font-size:.3em;font-weight:600;letter-spacing:0;margin-left:.25em}
+#read.empty b{opacity:.4}#read b{font-weight:800}
+#note{text-align:center;font-size:14px;min-height:20px;margin-top:4px}
+#note button{text-decoration:underline;padding:4px 8px;margin:-4px 0;font-weight:600}
+</style>
+<header><div class="in">
+<nav><button id="prev" aria-label="Previous day">‹</button><h1 id="day"></h1><button id="next" aria-label="Next day">›</button></nav>
+<div id="read" class="empty" aria-live="polite"><b>--.-</b><small>kg</small></div>
+<div id="note" role="status">Loading your weights…</div>
+</div></header>
+<style>
+#stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-block:10px 4px;flex:none}
+#stats>*{text-align:left;padding:0;line-height:1.25;font-size:13px;color:var(--mute)}
+#stats strong{display:block;font-size:22px;font-weight:800;color:var(--ink);line-height:1.2;white-space:nowrap}
+#stats .g{color:var(--good)}#stats .b{color:var(--bad)}
+#goal u{color:var(--good);text-underline-offset:2px}
+#chart{flex:1 1 130px;min-height:120px;display:block;width:100%;touch-action:manipulation}
+#cw{flex:1;display:flex;min-height:120px;position:relative}
+#bk{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;color:var(--mute);padding:10px;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+#chart text{font:600 13px Archivo,system-ui,sans-serif}
+#burn{display:block;text-align:left;font-size:14px;color:var(--mute);min-height:32px;padding-block:4px;flex:none}
+#burn b{color:var(--ink);font-weight:800}#burn u{text-underline-offset:2px}
+</style>
+<div class="in" id="stats">
+<div><strong id="avg">–</strong><span id="avgs">7-day average</span></div>
+<div><strong id="chg">–</strong><span id="chgs">since the start</span></div>
+<button id="goal"><strong id="gv">–</strong><span id="gs">goal</span></button>
+</div>
+<button class="in" id="burn"></button>
+<div class="in" id="cw"><svg id="chart" role="img" aria-label="Weight over time. Lighter is higher; the green band at the top is the goal."></svg><button id="bk">Copy backup</button></div>
+<style>
+#pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:50px;gap:6px;padding-block:8px calc(env(safe-area-inset-bottom,0px) + 12px);flex:none}
+#pad button{background:var(--key);border-radius:10px;font-size:24px;font-weight:600}
+#pad button:active{filter:brightness(.88)}
+#save{grid-column:4;grid-row:2/5;background:var(--band)!important;color:#fff;font-size:18px!important}
+#save.warn{background:#c2246e!important}
+#del{grid-column:4;grid-row:1}
+</style>
+<div class="in" id="pad">
+<button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button id="del" data-k="x" aria-label="Delete last digit">⌫</button>
+<button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+<button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+<button data-k=".">.</button><button data-k="0">0</button><button data-k="c">Clear</button>
+<button id="save" disabled>Save</button>
+</div>
+<script>{
+// Everything is saved on this device only. No personal numbers belong in this file: the repository is public.
+// A backup link carries the data after the #, which browsers never send to the server.
+const LS='weight-v1',D={},subs=[];let storeOk=true;
+try{Object.assign(D,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){storeOk=false}
+const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delete D[k];Object.assign(D,n)};
+function restore(){ // fills in what is missing, never overwrites
+  const m=location.hash.match(/^#b=([\w-]+)$/);if(!m)return;
+  try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))),n={...D};
+    for(const k in o)if(/^((weights|moves)\/\d{4}-\d\d-\d\d|settings\/main)$/.test(k)&&o[k]&&typeof o[k]==='object')n[k]=k==='settings/main'?{...o[k],...D[k]}:D[k]||o[k];
+    if(JSON.stringify(n)!==JSON.stringify(D))keep(n)}catch(e){}}
+restore();
+const backup=()=>location.href.split('#')[0]+'#b='+btoa(JSON.stringify(D)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const snap=k=>({id:k.split('/')[1],exists:k in D,data:()=>D[k]}),told=()=>subs.forEach(f=>f());
+const store={doc:k=>({set:async v=>{keep({...D,[k]:v});told()},delete:async()=>{const n={...D};delete n[k];keep(n);told()},onSnapshot:f=>{const g=()=>f(snap(k));subs.push(g);g()}}),
+  collection:c=>({onSnapshot:f=>{const g=()=>f({docs:Object.keys(D).filter(k=>k.startsWith(c+'/')).map(snap)});subs.push(g);g()}})};
+addEventListener('storage',e=>{if(e.key===LS){try{const n=JSON.parse(e.newValue||'{}');for(const k in D)delete D[k];Object.assign(D,n);told()}catch(x){}}});
+addEventListener('hashchange',()=>{restore();told()});
+const $=i=>document.getElementById(i),pad2=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const dt=k=>{const[a,b,c]=k.split('-');return new Date(+a,b-1,+c,12)};
+const add=(k,n)=>{const d=dt(k);d.setDate(d.getDate()+n);return key(d)};
+const diff=(a,b)=>Math.round((dt(b)-dt(a))/864e5);
+const today=()=>key(new Date());
+const f1=n=>n.toFixed(1),sg=n=>(n>0?'+':n<0?'−':'')+f1(Math.abs(n)),r1=n=>Math.round(n*10)/10;
+const nice=k=>dt(k).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const short=k=>dt(k).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+// W: date -> {kg, skip}. skip = shown on the chart but left out of the averages.
+// M: date -> Apple Watch Move calories for that whole day.
+let db=null,W={},M={},S={},ready=false,sel=today(),last=sel,buf=null,mode='kg',busy=false,sure=false,msg='',undo=null;
+
+const avgAt=k=>{let s=0,n=0;for(let i=0;i<7;i++){const w=W[add(k,-i)];if(w&&!w.skip){s+=w.kg;n++}}return n?s/n:null};
+const lastKey=()=>Object.keys(W).filter(k=>!W[k].skip).sort().pop();
+function goal(){
+  const x=S.dexa;
+  if(x&&x.pct>0){const w=W[x.date]?W[x.date].kg:avgAt(x.date);
+    if(w){const g=r1(w*(1-x.pct/100)/(1-(S.targetFat||20)/100));return{lo:g,hi:g,x}}
+    return{lo:S.goalLow,hi:S.goalHigh,x,need:true}}
+  return S.goalLow?{lo:S.goalLow,hi:S.goalHigh}:null}
+const saved=()=>mode==='kg'?W[sel]?.kg:mode==='cal'?M[sel]:(S.dexa&&S.dexa.date===sel?S.dexa.pct:undefined);
+
+// Evening opens on today's Move; the rest of the day opens on the weight.
+let skipped='';
+const calDay=()=>new Date().getHours()>=18?today():add(today(),-1);
+function pick(){if(!ready||buf!==null||busy)return;const h=new Date().getHours(),k=calDay();
+  if(Object.keys(D).length&&(h>=18||h<4)&&!M[k]&&skipped!==k){mode='cal';sel=k}else{mode='kg';sel=today()}}
+function draw(){
+  const t=today(),sv=saved(),cur=buf!==null?buf:sv!==undefined?String(sv):'';
+  $('day').textContent=(mode==='fat'?'DEXA body fat, ':mode==='cal'?'Move calories, ':sel===t?'Today, ':'')+nice(sel);
+  $('next').disabled=sel>=t;
+  const r=$('read');r.className=cur?'':'empty';
+  r.firstChild.textContent=cur?(mode!=='cal'&&buf===null&&!cur.includes('.')?cur+'.0':cur):mode==='cal'?'---':'--.-';
+  r.lastChild.textContent=mode==='kg'?'kg':mode==='cal'?'cal':'%';
+  const v=parseFloat(buf),ok=mode==='kg'?v>=40&&v<=200:mode==='cal'?v>=50&&v<=5000:v>=5&&v<=60;
+  const rm=buf===''&&sv!==undefined,b=$('save');
+  b.disabled=busy||!ready||!(rm||(buf&&ok));
+  b.textContent=busy?'Saving':rm?'Remove':sure?'Save anyway':sv!==undefined&&buf!==null?'Update':'Save';
+  b.className=sure||rm?'warn':'';
+  const n=$('note');n.textContent='';
+  let m=msg;
+  if(!m&&ready){
+    if(mode==='fat')m='Type your DEXA result, or tap the goal again to go back';
+    else if(mode==='cal'&&buf===null)m=sv!==undefined?'Saved':'The Move number on your Apple Watch';
+    else if(buf!==null)m=buf&&!ok&&buf.length>3?'Check the number':'';
+    else if(sv!==undefined)m=W[sel].skip?'Not counted in averages':'Saved';
+    else m=Object.keys(D).length?'Type your weight':'Nothing saved here yet. Open your setup link.'}
+  n.append(m);
+  if(undo&&msg){const u=document.createElement('button');u.textContent='Undo';u.onclick=doUndo;n.append(' ',u)}
+  if(mode==='cal'&&buf===null&&!busy){const u=document.createElement('button');u.textContent=sv===undefined?'Skip':'Done';u.onclick=()=>{skipped=sel;mode='kg';go(today())};n.append(' ',u)}
+  stats();chart()}
+
+// Food estimate: energy burned plus what the change in weight says, over two weeks.
+function food(k){
+  const f=S.ref?.from,a=add(k,-14);
+  const n=q=>{let c=0;for(let i=0;i<7;i++){const w=W[add(q,-i)];if(w&&!w.skip)c++}return c};
+  if(f&&add(a,-6)<f)return{from:add(f,20)};
+  let s=0,c=0;for(let i=1;i<=14;i++){const m=M[add(k,-i)];if(m){s+=m;c++}}
+  if(c<10||n(k)<4||n(a)<4)return{few:true};
+  return{ate:Math.round((S.rest+s/c+(avgAt(k)-avgAt(a))*7700/14)/50)*50}}
+function burn(){
+  const el=$('burn');el.textContent='';const B=(t)=>{const b=document.createElement('b');b.textContent=t;el.append(b)};
+  const ks=Object.keys(M).sort(),l=ks[ks.length-1];
+  if(!l||!S.rest){const u=document.createElement('u');u.textContent='Add Move calories from your watch';el.append(u);return}
+  let s=0,c=0;for(let i=0;i<7;i++){const m=M[add(l,-i)];if(m){s+=m;c++}}
+  const k=lastKey(),f=k?food(k):{};
+  el.append('Burning ');B(Math.round((S.rest+s/c)/10)*10);
+  el.append(' (Move ');B(Math.round(s/c));el.append(')');
+  if(f.ate){el.append(', eating about ');B(f.ate)}
+  else if(f.from)el.append(', food from '+short(f.from));}
+
+function stats(){
+  burn();
+  const k=lastKey(),a=k?avgAt(k):null,g=goal(),p=k?avgAt(add(k,-7)):null;
+  $('avg').textContent=a?f1(a):'–';
+  $('avgs').textContent=a&&p?sg(r1(a)-r1(p))+' in a week':'7-day average';
+  const c=a&&S.start?r1(r1(a)-S.start.kg):null,e=$('chg');
+  e.textContent=c===null?'–':sg(c);e.className=c<0?'g':c>0?'b':'';
+  $('chgs').textContent=S.start?'since '+f1(S.start.kg)+' kg':'since the start';
+  if(!g){$('gv').textContent='–';$('gs').textContent='goal';return}
+  $('gv').textContent=g.lo===g.hi?f1(g.lo):g.lo+'–'+g.hi;
+  const s=$('gs');s.textContent='';
+  const u=document.createElement('u');
+  if(g.need){s.append('add '+short(g.x.date)+' weight');return}
+  u.textContent=g.x?'goal, '+g.x.pct+'% now':'est. goal kg';s.append(u)}
+
+function chart(){
+  const el=$('chart'),w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;
+  const g=goal(),ks=Object.keys(W).sort(),t=today();
+  const x0=S.start?S.start.date:ks[0]||t,x1=[add(t,7),add(x0,30)].sort().pop();
+  const vals=ks.map(k=>W[k].kg).concat(S.start?S.start.kg:[],g?[g.lo,g.hi]:[]);
+  if(!vals.length){el.innerHTML='';return}
+  const lo=Math.min(...vals)-1.2,hi=Math.max(...vals)+2,T=4,B=h-22;
+  const X=k=>8+diff(x0,k)/diff(x0,x1)*(w-16),Y=v=>T+(v-lo)/(hi-lo)*(B-T); // lighter = higher
+  let o='';
+  if(g){const y1=Y(g.lo-(g.lo===g.hi?.5:0)),y2=Y(g.hi+(g.lo===g.hi?.5:0));
+    o+=`<rect x="0" y="${y1}" width="${w}" height="${Math.max(y2-y1,20)}" rx="4" fill="var(--goodbg)"/><text x="8" y="${(y1+Math.max(y2,y1+20))/2+5}" fill="var(--good)">Goal ${g.lo===g.hi?f1(g.lo):g.lo+'–'+g.hi} kg</text>`}
+  if(S.start){const y=Y(S.start.kg);o+=`<line x1="0" x2="${w}" y1="${y}" y2="${y}" stroke="var(--bad)" stroke-dasharray="3 4"/><text x="0" y="${y+15}" fill="var(--bad)">${f1(S.start.kg)} start</text>`}
+  const R=S.ref;
+  if(R){const q=ks.filter(k=>k>=R.from&&k<=R.to&&!W[k].skip);
+    if(q.length){const m=q.reduce((s,k)=>s+W[k].kg,0)/q.length,y=Y(m);
+      o+=`<line x1="${X(R.from)}" x2="${w}" y1="${y}" y2="${y}" stroke="var(--mute)" stroke-dasharray="3 4"/><text x="${w}" y="${y+15}" text-anchor="end" fill="var(--mute)">${f1(m)} reference</text>`}}
+  const pts=ks.filter(k=>!W[k].skip&&k>=x0).map(k=>X(k)+','+Y(avgAt(k)));
+  if(pts.length>1)o+=`<polyline points="${pts.join(' ')}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const many=ks.length>60;
+  for(const k of ks)if(k>=x0)o+=`<circle cx="${X(k)}" cy="${Y(W[k].kg)}" r="${k===sel?5.5:many?2:3.5}" fill="${W[k].skip?'var(--bg)':k===sel?'var(--ink)':'var(--mute)'}" stroke="var(--mute)" stroke-width="${W[k].skip?2:0}"/>`;
+  o+=`<text x="0" y="${h-4}" fill="var(--mute)">${short(x0)}</text><text x="${w}" y="${h-4}" text-anchor="end" fill="var(--mute)">${short(x1)}</text>`;
+  el.innerHTML=o;
+  el.onclick=e=>{const px=e.clientX-el.getBoundingClientRect().left;let b=null,d=30;for(const k of ks){const q=Math.abs(X(k)-px);if(q<d){d=q;b=k}}if(b){mode='kg';go(b)}}}
+
+function go(k){sel=k>today()?today():k;buf=null;sure=false;msg='';undo=null;draw()}
+function press(k){
+  if(busy)return;msg='';undo=null;sure=false;
+  let b=buf;
+  if(k==='c')b='';
+  else if(k==='x')b=(b===null?String(saved()??''):b).slice(0,-1).replace(/\.$/,'');
+  else{b=b||'';
+    if(k==='.'){if(mode==='cal'||!b||b.includes('.'))return;b+='.'}
+    else{const[i,d]=b.split('.');
+      if(d!==undefined){if(d.length>1)return;b+=k}
+      else if(mode==='cal'){if(i.length>3)return;b+=k}
+      else if(i.length>=(mode==='kg'&&i[0]==='1'?3:2))b+='.'+k; // adds the point after two digits (three if it starts with 1)
+      else b+=k}}
+  buf=b;draw()}
+const fail=()=>{msg='Not saved. This browser is blocking storage.';undo=null};
+async function put(k,doc){const d=db.doc('weights/'+k);if(doc)await d.set(doc);else await d.delete();if(doc)W[k]=doc;else delete W[k]}
+async function putM(k,v){const d=db.doc('moves/'+k);if(v)await d.set({cal:v});else await d.delete();if(v)M[k]=v;else delete M[k]}
+async function save(){
+  if($('save').disabled)return;
+  const rm=buf==='',v=parseFloat(buf);
+  if(mode==='fat'){
+    const old=S.dexa||null,nx={...S};if(rm)delete nx.dexa;else nx.dexa={date:sel,pct:v};
+    busy=true;draw();
+    try{await db.doc('settings/main').set(nx);S=nx;mode='kg';buf=null;msg=rm?'DEXA removed.':'DEXA saved.';undo={dexa:old}}catch(e){fail()}
+    busy=false;draw();return}
+  if(mode==='cal'){
+    const k=sel,old=M[k];busy=true;draw();
+    try{await putM(k,rm?undefined:v);undo={m:k,old};msg=rm?'Removed.':'Saved for '+short(k)+'.';buf=null;mode='kg';sel=today()}catch(e){fail()}
+    busy=false;draw();return}
+  const old=W[sel]||null;
+  if(!rm&&!sure){const ks=Object.keys(W).filter(k=>k!==sel).sort((a,b)=>Math.abs(diff(a,sel))-Math.abs(diff(b,sel)));
+    if(ks[0]&&Math.abs(diff(ks[0],sel))<15&&Math.abs(W[ks[0]].kg-v)>4){sure=true;msg=f1(Math.abs(W[ks[0]].kg-v))+' kg away from '+short(ks[0])+'. Is that right?';draw();return}}
+  busy=true;draw();
+  try{await put(sel,rm?null:{...(old?.skip?{skip:true}:{}),kg:v});undo={k:sel,old};msg=rm?'Removed.':'Saved.';buf=null;}catch(e){fail()}
+  busy=false;sure=false;draw()}
+async function doUndo(){
+  const u=undo;if(!u||busy)return;busy=true;draw();
+  try{if('dexa'in u){const nx={...S};if(u.dexa)nx.dexa=u.dexa;else delete nx.dexa;await db.doc('settings/main').set(nx);S=nx}else if(u.m)await putM(u.m,u.old);else{await put(u.k,u.old);mode='kg';sel=u.k}undo=null;msg='Undone.'}catch(e){fail()}
+  busy=false;draw()}
+
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
+$('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
+$('goal').onclick=()=>{if(mode==='cal')sel=today();mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
+$('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
+$('burn').onclick=()=>{const c=mode!=='cal';mode=c?'cal':'kg';go(c?calDay():today())};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='.'||e.key===',')press('.');else if(e.key==='Backspace')press('x');
+  else if(e.key==='Enter'&&buf!==null){e.preventDefault();save()}});
+const roll=()=>{const t=today();if(t!==last){last=t;msg='';undo=null;pick()}draw()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const b=buf===null&&!busy;if(b){msg=msg&&!ready?msg:'';undo=null;pick()}roll()}});setInterval(roll,60000);
+const ro=new ResizeObserver(chart);ro.observe($('chart'));
+
+msg='Loading your weights…';draw();
+(async()=>{
+  const slow=setTimeout(()=>{if(!ready){msg='Still loading. Check your connection.';draw()}},10000);
+  const bad=()=>{clearTimeout(slow);if(!ready){msg='Your weights could not load. Close and reopen this page.';draw()}};
+  db=storeOk?store:null;
+  if(!db)return bad();
+  let a=false,b=false,c=false;
+  const up=()=>{if(a&&b&&c&&!ready){ready=true;clearTimeout(slow);msg='';pick()}draw()};
+  db.collection('weights').onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data(),q=Number(v.kg);if(/^\d{4}-\d\d-\d\d$/.test(d.id)&&q>0)n[d.id]={kg:q,...(v.skip?{skip:true}:{})}}W=n;a=true;up()},bad);
+  db.collection('moves').onSnapshot(s=>{const n={};for(const d of s.docs){const q=Number(d.data().cal);if(/^\d{4}-\d\d-\d\d$/.test(d.id)&&q>0)n[d.id]=q}M=n;c=true;up()},bad);
+  db.doc('settings/main').onSnapshot(s=>{const v=s.exists?JSON.parse(JSON.stringify(s.data())):{};
+    for(const k of['rest','goalLow','goalHigh','targetFat'])if(k in v)v[k]=Number(v[k]);
+    if(v.start)v.start.kg=Number(v.start.kg);if(v.dexa)v.dexa.pct=Number(v.dexa.pct);S=v;b=true;up()},bad);
+})();
+}</script>
+</body></html>
