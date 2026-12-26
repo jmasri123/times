@@ -71,7 +71,44 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 <button data-k=".">.</button><button data-k="0">0</button><button data-k="c">Clear</button>
 <button id="save" disabled>Save</button>
 </div>
+<style>
+#plan{flex:1;overflow-y:auto;padding-block:4px 16px}
+#plan h2{font-size:22px;font-weight:800;margin:16px 0 4px}
+#plan ul{list-style:none;margin:0;padding:0;font-size:18px;line-height:1.35}
+#plan li{padding:7px 0;border-top:1px solid var(--line)}
+#plan li:first-child{border-top:0}
+#plan li.x{font-weight:800}
+#plan p{margin:2px 0;font-size:16px;color:var(--mute)}
+#plan summary{cursor:pointer;color:var(--good);text-decoration:underline;text-underline-offset:3px}
+#plan details p{margin-top:6px}
+#tabs{flex:none;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
+#tabs button{height:48px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
+#tabs button[aria-pressed=true]{color:var(--ink);font-weight:800;border-color:light-dark(#1c46c9,#7d9bff)}
+#pad{padding-bottom:8px!important}
+.plan #stats,.plan #burn,.plan #cw,.plan #pad,body:not(.plan) #plan{display:none}
+.plan #read{font-size:clamp(38px,12vw,54px);letter-spacing:-.02em;white-space:normal}.plan #read small{display:none}
+</style>
+<div class="in" id="plan"></div>
+<div id="tabs"><button id="tp">Plan</button><button id="tw">Weight</button></div>
 <script>{
+// The weekly plan. Mirrors the "Weekly meal schedule" doc: change both together.
+const OATS='¼ cup (26 g) DRY oats',BUCK='¼ cup (40 g) DRY buckwheat',EGG='1 whole egg',SWEET='150 g COOKED sweet potato',CHICK='270 g RAW chicken breast',BEEF='200 g COOKED London broil';
+const DAILY1=['¾ cup yogurt, 1 scoop whey, 1 scoop collagen, creatine','¾ cup berries, 8 walnut halves','¼ cup egg whites in 1 tsp olive oil'];
+const DAILY2=['*Salad','¼ cup DRY lentils','¾ cup lowfat cottage cheese','1 Deglet Noor date'];
+const SALAD='1 tomato, 1 small cucumber, 1 shallot, 1 garlic clove, ½ avocado (70 g), a handful of red arugula, 1 tbsp olive oil, 1 tbsp balsamic vinegar, ¼ cup sauerkraut, ¼ cup kimchi.';
+const STR=(n,l)=>({t:'Strength '+n,s:'27 min, before Meal 1',l,p:'3 rounds of each pair, back to back, 12 easy reps, then rest 60 sec. Exhale on the effort. Stop with 3 reps left. No added weight for now.'});
+const A=STR('A',['Bench press 35 lb + Up back row 35 lb','Leg press, light + Leg curl','Triceps push-down 55 lb + Biceps curl 25 lb']);
+const B=STR('B',['Chin-up, 100 lb assist + Seated overhead press 25 lb','Leg extension + Glute bridge','Dip, 80 lb assist + Low back row 35 lb']);
+const C=STR('C',['Biceps chin-up, 100 lb assist + Bench press 35 lb','Low step-up + Leg curl','Low back row 35 lb + Seated overhead press 25 lb']);
+const HIIT={t:'HIIT',s:'20 min, before Meal 1',l:['Warm up 5–10 min','10 rounds: 1 min hard, 1 min easy, on a bike or incline treadmill']};
+const WALK={t:'Easy walk',s:'No hard workout today'},REST={t:'Rest day',s:'Or an easy walk'};
+// Sunday first. d2 may be [week 1, week 2]: the two alternate, week 1 starting Dec 28, 2026.
+const WEEK=[{w:REST,m:['2 whole eggs in 1 tsp butter, or ½ croissant'],d:[CHICK]},{w:A,m:[OATS],d:[['2 cans sardines','1 can Wild Planet + 1 can Safe Catch tuna'],SWEET]},{w:HIIT,m:[BUCK],d:[BEEF]},{w:B,m:[OATS,EGG],d:[CHICK,SWEET]},{w:HIIT,m:[BUCK],d:[['2 cans mackerel','2 cans Safe Catch tuna']]},{w:C,m:[OATS,EGG],d:[CHICK,SWEET]},{w:HIIT,m:[BUCK],d:[BEEF]}];
+const HALF=DAILY2.map(x=>x.includes('lentils')?'2 tbsp DRY lentils (half portion this week)':x);
+const ONCE={
+'2026-12-26':{w:{t:'Rest day',s:'Small meals tonight'},M:[['7:00 pm',['Chicken broth, skimmed and salted','60–90 g shredded chicken']],['8:30 pm',['170 g yogurt, 4 walnut halves','½ banana',SWEET]]]},
+'2026-12-27':{w:{t:'Rest day',s:'Optional easy walk, 3–4 pm'},M:[['9 am',['¾ cup yogurt, 1 scoop whey',OATS,'¾ cup berries']],['1 pm',['2 eggs','250 g COOKED sweet potato','Zucchini']],['Dinner, 6–7 pm',['150 g chicken','250 g COOKED sweet potato','Zucchini with olive oil']]]},
+'2026-12-28':{w:{...A,s:'Keep it light today'},e:HALF},'2026-12-29':{w:WALK,e:HALF},'2026-12-30':{e:HALF}};
 // Everything is saved on this device only. No personal numbers belong in this file: the repository is public.
 // A backup link carries the data after the #, which browsers never send to the server.
 const LS='weight-v1',D={},subs=[];let storeOk=true;
@@ -112,12 +149,28 @@ function goal(){
   return S.goalLow?{lo:S.goalLow,hi:S.goalHigh}:null}
 const saved=()=>mode==='kg'?W[sel]?.kg:mode==='cal'?M[sel]:(S.dexa&&S.dexa.date===sel?S.dexa.pct:undefined);
 
-// Evening opens on today's Move; the rest of the day opens on the weight.
-let skipped='';
-const calDay=()=>new Date().getHours()>=18?today():add(today(),-1);
+// Morning opens on the weight until it is saved, 8 pm on opens on today's Move, and the rest of the day on the plan.
+let skipped='',view='',seen='';
+const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
 function pick(){if(!ready||buf!==null||busy)return;const h=new Date().getHours(),k=calDay();
-  if(Object.keys(D).length&&(h>=18||h<4)&&!M[k]&&skipped!==k){mode='cal';sel=k}else{mode='kg';sel=today()}}
+  if(Object.keys(D).length&&(h>=20||h<4)&&!M[k]&&skipped!==k){mode='cal';sel=k;view=''}
+  else{mode='kg';sel=today();view=!Object.keys(D).length||(h>=4&&h<12&&!W[sel]&&seen!==sel)?'':'plan'}}
+function plan(){
+  const o=ONCE[sel]||{},d=WEEK[dt(sel).getDay()],w=o.w||d.w,odd=Math.floor(diff('2026-12-28',sel)/7)&1;
+  const li=(x,c)=>x[0]==='*'?`<li><details><summary>${x.slice(1)}</summary><p>${SALAD}</p></details></li>`:`<li${c?' class="x"':''}>${x}</li>`;
+  const ul=(a,b=[])=>'<ul>'+a.map(x=>li(Array.isArray(x)?x[odd]:x,b.length)).join('')+b.map(x=>li(x)).join('')+'</ul>';
+  $('read').className='';$('read').firstChild.textContent=w.t;
+  if($('plan').dataset.k===sel)return w.s;
+  $('plan').dataset.k=sel;$('plan').scrollTop=0;
+  $('plan').innerHTML=(w.l?ul(w.l)+(w.p?`<details><summary>How to do it</summary><p>${w.p}</p></details>`:''):'')+(o.M?o.M.map(([h,a])=>`<h2>${h}</h2>`+ul(a)).join(''):'<h2>Meal 1</h2>'+ul(d.m,DAILY1)+'<h2>Dinner</h2>'+ul(d.d,o.e||DAILY2));
+  return w.s}
 function draw(){
+  document.body.className=view;$('tp').setAttribute('aria-pressed',view==='plan');$('tw').setAttribute('aria-pressed',view!=='plan');
+  if(view==='plan'){const t=today();
+    $('day').textContent=(sel===t?'Today, ':sel===add(t,1)?'Tomorrow, ':'')+nice(sel);$('next').disabled=false;
+    const n=$('note'),sub=plan();n.textContent=msg||sub;
+    if(undo&&msg){const u=document.createElement('button');u.textContent='Undo';u.onclick=()=>{view='';doUndo()};n.append(' ',u)}
+    return}
   const t=today(),sv=saved(),cur=buf!==null?buf:sv!==undefined?String(sv):'';
   $('day').textContent=(mode==='fat'?'DEXA body fat, ':mode==='cal'?'Move calories, ':sel===t?'Today, ':'')+nice(sel);
   $('next').disabled=sel>=t;
@@ -200,7 +253,7 @@ function chart(){
   el.innerHTML=o;
   el.onclick=e=>{const px=e.clientX-el.getBoundingClientRect().left;let b=null,d=30;for(const k of ks){const q=Math.abs(X(k)-px);if(q<d){d=q;b=k}}if(b){mode='kg';go(b)}}}
 
-function go(k){sel=k>today()?today():k;buf=null;sure=false;msg='';undo=null;draw()}
+function go(k){sel=view!=='plan'&&k>today()?today():k;buf=null;sure=false;msg='';undo=null;draw()}
 function press(k){
   if(busy)return;msg='';undo=null;sure=false;
   let b=buf;
@@ -233,7 +286,7 @@ async function save(){
   if(!rm&&!sure){const ks=Object.keys(W).filter(k=>k!==sel).sort((a,b)=>Math.abs(diff(a,sel))-Math.abs(diff(b,sel)));
     if(ks[0]&&Math.abs(diff(ks[0],sel))<15&&Math.abs(W[ks[0]].kg-v)>4){sure=true;msg=f1(Math.abs(W[ks[0]].kg-v))+' kg away from '+short(ks[0])+'. Is that right?';draw();return}}
   busy=true;draw();
-  try{await put(sel,rm?null:{...(old?.skip?{skip:true}:{}),kg:v});undo={k:sel,old};msg=rm?'Removed.':'Saved.';buf=null;}catch(e){fail()}
+  try{await put(sel,rm?null:{...(old?.skip?{skip:true}:{}),kg:v});undo={k:sel,old};msg=rm?'Removed.':'Saved.';buf=null;if(!rm&&!old&&sel===today()){view='plan';msg=v+' kg saved.'};}catch(e){fail()}
   busy=false;sure=false;draw()}
 async function doUndo(){
   const u=undo;if(!u||busy)return;busy=true;draw();
@@ -243,9 +296,11 @@ async function doUndo(){
 $('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;b.id==='save'?save():press(b.dataset.k)});
 $('prev').onclick=()=>go(add(sel,-1));$('next').onclick=()=>go(add(sel,1));
 $('goal').onclick=()=>{if(mode==='cal')sel=today();mode=mode==='fat'?'kg':'fat';go(mode==='fat'&&S.dexa?S.dexa.date:sel)};
+$('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
+$('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
 $('burn').onclick=()=>{const c=mode!=='cal';mode=c?'cal':'kg';go(c?calDay():today())};
-addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;
+addEventListener('keydown',e=>{if(view==='plan'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='.'||e.key===',')press('.');else if(e.key==='Backspace')press('x');
   else if(e.key==='Enter'&&buf!==null){e.preventDefault();save()}});
 const roll=()=>{const t=today();if(t!==last){last=t;msg='';undo=null;pick()}draw()};
