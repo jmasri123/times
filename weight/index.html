@@ -88,7 +88,7 @@ const snap=k=>({id:k.split('/')[1],exists:k in D,data:()=>D[k]}),told=()=>subs.f
 const store={doc:k=>({set:async v=>{keep({...D,[k]:v});told()},delete:async()=>{const n={...D};delete n[k];keep(n);told()},onSnapshot:f=>{const g=()=>f(snap(k));subs.push(g);g()}}),
   collection:c=>({onSnapshot:f=>{const g=()=>f({docs:Object.keys(D).filter(k=>k.startsWith(c+'/')).map(snap)});subs.push(g);g()}})};
 addEventListener('storage',e=>{if(e.key===LS){try{const n=JSON.parse(e.newValue||'{}');for(const k in D)delete D[k];Object.assign(D,n);told()}catch(x){}}});
-addEventListener('hashchange',()=>{restore();told()});
+addEventListener('hashchange',()=>{restore();told();msg='';pick();draw()});
 const $=i=>document.getElementById(i),pad2=n=>String(n).padStart(2,'0');
 const key=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
 const dt=k=>{const[a,b,c]=k.split('-');return new Date(+a,b-1,+c,12)};
