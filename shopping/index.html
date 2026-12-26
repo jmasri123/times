@@ -173,7 +173,7 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261226203620'; // bumped on every publish
+const VER='20261226204058'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
@@ -226,18 +226,18 @@ const CAT=[
  [['AL'],'balsamic vinegar','balsamic'],
  [['CW'],'white vinegar','vinegar'],
  [['CW','CB'],'bleach','clorox'],
- [['SP'],'cocoa powder','cocoa'],
- [['SP'],'chocolate chips'],
- [['SP'],'taco shells'],
- [['SP'],'burger buns','buns','hamburger buns'],
+ [['SP','WF'],'cocoa powder','cocoa'],
+ [['SP','WF'],'chocolate chips'],
+ [['SP','WF'],'taco shells'],
+ [['SP','WF'],'burger buns','buns','hamburger buns'],
  [['SP','AL'],'sliced cheese','cheese'],
- [['SP'],'cottage cheese'],
- [['SP'],'soy sauce'],
- [['SP'],'ketchup'],
+ [['SP','WF'],'cottage cheese'],
+ [['SP','WF'],'soy sauce'],
+ [['SP','WF'],'ketchup'],
  [['AL'],'mustard'],
  [['CW','AL'],'pickles'],
  [['CW'],'sauerkraut'],
- [['SP'],'red sauerkraut'],
+ [['SP','WF'],'red sauerkraut'],
  [['CW','CB'],'tortillas','tortilla bread','wraps'],
  [['CW','CB'],'salmon'],
  [['AP'],'rice','basmati rice'],
@@ -464,9 +464,12 @@ function renderStore(){
      const row=r=>`<button class="row${onL(r.n)?'':' lt'}${r.stores.length===1?' xo':' xa'}" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`;
      return (pk.length?`<div class="sub">Picked</div>`+pk.map(r=>`<button class="row on" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`).join('')+
          `<button class="addpk" ${todo.length?'':'disabled'}>${todo.length?`Add ${todo.length} to the main shopping list`:'All picked items are already on the main list'}</button>`:'')+
-       (()=>{const ex=free.filter(r=>r.stores.length===1).sort((x,y)=>x.n.localeCompare(y.n));if(!ex.length)return rows.length?'<div class="empty">No products sold only here.</div>':'';
-         const sib={CW:'CB',CB:'CW'}[cur],both=sib?free.filter(r=>r.stores.length>1&&r.stores.includes(sib)).sort((x,y)=>x.n.localeCompare(y.n)):[];
-         return `<div class="sub">Only at ${S[cur]}</div>`+ex.map(row).join('')+(both.length?`<div class="sub">Also at Costco</div>`+both.map(row).join(''):'')})()+
+       (()=>{const ex=free.filter(r=>r.stores.length===1).sort((x,y)=>x.n.localeCompare(y.n));if(!ex.length&&!['CW','CB','SP','WF'].includes(cur))return rows.length?'<div class="empty">No products sold only here.</div>':'';
+         const pair={CW:['CW','CB'],CB:['CW','CB'],SP:['SP','WF'],WF:['SP','WF']}[cur];
+         const both=!pair?[]:cur==='SP'||cur==='WF'?free.filter(r=>r.stores.length>1&&r.stores.every(x=>pair.includes(x))):free.filter(r=>r.stores.length>1&&r.stores.includes(pair[0]===cur?pair[1]:pair[0]));
+         both.sort((x,y)=>x.n.localeCompare(y.n));
+         const lbl=cur==='SP'||cur==='WF'?'Sprouts or Whole Foods':'Also at Costco';
+         return (ex.length?`<div class="sub">Only at ${S[cur]}</div>`+ex.map(row).join(''):'')+(both.length?`<div class="sub">${lbl}</div>`+both.map(row).join(''):'')})()+
        (!rows.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
 
 }
@@ -497,6 +500,7 @@ function nextUnknown(){
 
 // ---------- store choice: exclusive / buy from (or) / any store ----------
 const PHYS=['CW','CB','SP','AL','WF','WM','AP'];
+if(!st.fix4){Object.values(st.cat).forEach(v=>{if(v.length===1&&v[0]==='SP')v.push('WF')});st.fix4=1;save()}
 if(!st.fix3){Object.entries(st.cat).forEach(([k,v])=>{const m=IDX.find(([n])=>n===k);if(m&&m[2]==='produce'&&v.length&&!v.includes('WF'))v.push('WF')});if(st.cat.produce&&st.cat.produce.length&&!st.cat.produce.includes('WF'))st.cat.produce.push('WF');st.fix3=1;save()}
 // items set to 'Any store' before Whole Foods existed include it too
 Object.values(st.cat).forEach(v=>{if(['CW','CB','SP','AL','WM','AP'].every(x=>v.includes(x))&&!v.includes('WF'))v.push('WF')});
@@ -754,7 +758,7 @@ function renderShop(){
   const kOf=n=>{const m=match(n);return m&&!['produce','spice','meat','chicken'].includes(m.k)?m.k:norm(n)};
   const onL=new Set(N().map(x=>kOf(x.name)));
   const freq=k=>(st.hist[k]&&st.hist[k][shopAt])||0;
-  const extra=catalog().filter(x=>x.stores.includes(shopAt)&&!onL.has(kOf(x.n))&&(x.stores.length===1||freq(x.k)>0))
+  const extra=catalog().filter(x=>x.stores.includes(shopAt)&&!onL.has(kOf(x.n))&&(x.stores.length===1||freq(x.k)>0||((shopAt==='SP'||shopAt==='WF')&&x.stores.every(y=>y==='SP'||y==='WF'))))
     .sort((a,b)=>freq(b.k)-freq(a.k)||a.n.localeCompare(b.n));
   const sorted=[...its.filter(x=>storesOf(x).length===1),...its.filter(x=>storesOf(x).length>1)];
   $('#cv').innerHTML=`<div class="sh"><button class="back" aria-label="Back"></button><h1>Shopping at ${S[shopAt]}</h1></div>`+
