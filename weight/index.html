@@ -100,16 +100,29 @@ h1{font-size:17px;font-weight:600;margin:0;text-align:center}
 #wk small{display:block;font-size:15px;color:var(--mute)}#wk b,#oth b{font-weight:800}
 .go{flex:none;color:light-dark(#1c46c9,#9db4ff);font-weight:600;font-size:16px}
 #wr{padding:4px 0 10px;border-bottom:1px solid var(--line)}
-#tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
-#tabs button{height:48px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
+.res nav{justify-content:center}.res h1{font-size:24px;font-weight:800;line-height:44px}
+#res{flex:1;overflow-y:auto;padding-block:4px 20px}
+#res h2{font-size:22px;font-weight:800;margin:0}
+#res table{width:100%;border-collapse:collapse;font-size:17px;margin-top:12px}
+#res th,#res td{padding:9px 0 9px 8px;text-align:right;border-top:1px solid var(--line);font-weight:400;vertical-align:top;white-space:nowrap}
+#res thead th{border:0;font-size:14px;color:var(--mute);font-weight:600;line-height:1.25;vertical-align:bottom}
+#res th:first-child{text-align:left;padding-left:0;white-space:normal;width:44%}
+#res small{display:block;font-size:14px;color:var(--mute)}
+#res td{font-weight:800;font-size:19px}#res td.g{color:var(--good)}#res td.b{color:var(--bad)}#res td.n{color:var(--mute);font-weight:400}
+#res summary{cursor:pointer;color:var(--good);padding:14px 0;text-decoration:underline;text-underline-offset:3px}
+#res .add{width:100%;height:48px;margin-top:18px;border-radius:10px;background:var(--band);color:#fff;font-weight:600}
+#res textarea{width:100%;height:96px;margin-top:10px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px/1.4 inherit;padding:10px}
+#tabs{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);max-width:none}
+#tabs button{height:48px;padding:0;font-size:15px;font-weight:600;color:var(--mute);border-top:3px solid transparent}
 #tabs button[aria-pressed=true]{color:var(--ink);font-weight:800;border-color:light-dark(#1c46c9,#7d9bff)}
 #pad{padding-bottom:8px!important}
-.other .st,.other #cw,body:not(.gym) #gym,.gym .st,.gym #cw,.gym #pad,.gym header .in,.plan .st,.plan #cw,.plan #pad,body:not(.plan) #plan,.move #stats,.move #bk,body:not(.move) #mst{display:none}
+.res .st,.res #cw,.res #pad,.res #read,.res nav button,body:not(.res) #res,.other .st,.other #cw,body:not(.gym) #gym,.gym .st,.gym #cw,.gym #pad,.gym header .in,.plan .st,.plan #cw,.plan #pad,body:not(.plan) #plan,.move #stats,.move #bk,body:not(.move) #mst{display:none}
 .plan #read{font-size:clamp(38px,12vw,54px);letter-spacing:-.02em;white-space:normal}.plan #read small{display:none}
 </style>
 <div class="in" id="plan"></div>
+<div class="in" id="res"></div>
 <iframe id="gym" title="Workout"></iframe>
-<div id="tabs"><button id="tp">Plan</button><button id="tg">Workout</button><button id="tw">Weight</button><button id="tm">Move</button></div>
+<div id="tabs"><button id="tp">Plan</button><button id="tg">Workout</button><button id="tw">Weight</button><button id="tm">Move</button><button id="tr">Results</button></div>
 <script>{
 // The weekly plan. Mirrors the "Weekly meal schedule" doc: change both together.
 // id: [what it says, calories]. Keep ids when wording changes: saved days refer to them.
@@ -133,11 +146,15 @@ const ONCE={
 const LS='weight-v1',D={},subs=[];let storeOk=true;
 try{Object.assign(D,JSON.parse(localStorage.getItem(LS)||'{}'))}catch(e){storeOk=false}
 const keep=n=>{localStorage.setItem(LS,JSON.stringify(n));for(const k in D)delete D[k];Object.assign(D,n)};
-function restore(){ // fills in what is missing, never overwrites
-  const m=location.hash.match(/^#b=([\w-]+)$/);if(!m)return;
-  try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))),n={...D};
-    for(const k in o)if(/^((weights|moves|eaten)\/\d{4}-\d\d-\d\d|settings\/main)$/.test(k)&&o[k]&&typeof o[k]==='object')n[k]=k==='settings/main'?{...o[k],...D[k]}:D[k]||o[k];
-    if(JSON.stringify(n)!==JSON.stringify(D))keep(n)}catch(e){}}
+const OKKEY=/^((weights|moves|eaten|labs|dexa)\/\d{4}-\d\d-\d\d|settings\/main|results\/next)$/;
+// Fills in what is missing. Only results pasted by hand may replace results already here.
+function take(t,paste){
+  const m=String(t).match(/#b=([\w-]+)/);if(!m)return 0;
+  try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/'))),n={...D};let c=0;
+    for(const k in o)if(OKKEY.test(k)&&o[k]&&typeof o[k]==='object'){const lab=/^(labs|dexa|results)/.test(k);if(lab&&k!=='results/next')c++;
+      n[k]=k==='settings/main'?{...o[k],...D[k]}:lab&&paste?o[k]:D[k]||o[k]}
+    if(JSON.stringify(n)!==JSON.stringify(D))keep(n);return c||-1}catch(e){return 0}}
+const restore=()=>take(location.hash);
 restore();
 const backup=()=>location.href.split('#')[0]+'#b='+btoa(JSON.stringify(D)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const snap=k=>({id:k.split('/')[1],exists:k in D,data:()=>D[k]}),told=()=>subs.forEach(f=>f());
@@ -160,9 +177,11 @@ let db=null,W={},M={},S={},ready=false,sel=today(),last=sel,buf=null,mode='kg',b
 
 const avgAt=k=>{let s=0,n=0;for(let i=0;i<7;i++){const w=W[add(k,-i)];if(w&&!w.skip){s+=w.kg;n++}}return n?s/n:null};
 const lastKey=()=>Object.keys(W).filter(k=>!W[k].skip).sort().pop();
+const dates=c=>Object.keys(D).filter(k=>k.startsWith(c+'/')).map(k=>k.slice(c.length+1)).sort();
 function goal(){
-  const x=S.dexa;
-  if(x&&x.pct>0){const w=W[x.date]?W[x.date].kg:avgAt(x.date);
+  let x=S.dexa;const k=dates('dexa').filter(q=>S.start&&q>=S.start.date).pop();
+  if(k&&D['dexa/'+k].bf>0&&!(x&&x.date>k))x={date:k,pct:+D['dexa/'+k].bf,kg:+D['dexa/'+k].kg};
+  if(x&&x.pct>0){const w=x.kg||(W[x.date]?W[x.date].kg:avgAt(x.date));
     if(w){const g=r1(w*(1-x.pct/100)/(1-(S.targetFat||20)/100));return{lo:g,hi:g,x}}
     return{lo:S.goalLow,hi:S.goalHigh,x,need:true}}
   return S.goalLow?{lo:S.goalLow,hi:S.goalHigh}:null}
@@ -171,12 +190,39 @@ const saved=()=>mode==='kg'?W[sel]?.kg:mode==='cal'?M[sel]:(S.dexa&&S.dexa.date=
 // Morning opens on the weight until it is saved, 8 pm on opens on today's Move, and the rest of the day on the plan.
 let view='',seen='';
 const calDay=()=>new Date().getHours()>=20?today():add(today(),-1);
-function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other')return;const h=new Date().getHours(),k=calDay();
+function pick(){if(!ready||buf!==null||busy||view==='gym'||view==='other'||view==='res')return;const h=new Date().getHours(),k=calDay();
   if(Object.keys(D).length&&(h>=20||h<4)&&!M[k]){mode='cal';sel=k;view='move'}
   else{mode='kg';sel=today();view=!Object.keys(D).length||(h>=4&&h<12&&!W[sel]&&seen!==sel)?'':'plan'}}
 const eaten=k=>D['eaten/'+k]?.i||{},sum=o=>Object.values(o).reduce((a,b)=>a+(Number(b)||0),0),num=n=>n.toLocaleString('en-US');
 const mealsOf=k=>{const o=ONCE[k]||{},d=WEEK[dt(k).getDay()],odd=Math.floor(diff('2026-12-28',k)/7)&1,pk=a=>a.map(x=>Array.isArray(x)?x[odd]:x);
   return o.M||[['Meal 1',[...pk(d.m),...DAILY1],d.m.length],['Dinner',[...pk(d.d),...(o.e||DAILY2)],d.d.length]]};
+// Results. Only names and usual limits live here; the numbers are saved on the device. [key, name, unit, low, high]
+const SCAN=[['bf','Body fat','%',0,20],['fat','Fat','kg'],['lean','Lean mass','kg'],['vat','Visceral fat','lb',0,1],['trunk','Trunk fat','%'],['ag','Belly to hip fat ratio','',0,1],['kg','Weight','kg'],['t','Bone density','',-1,999]];
+const LAB=[['ldl','LDL','mg/dL',0,99],['a1c','A1c','%',0,5.6],['glu','Fasting glucose','mg/dL',65,99],['hdl','HDL','mg/dL',40,999],['tg','Triglycerides','mg/dL',0,149],['tc','Total cholesterol','mg/dL',0,199],['nhdl','Non-HDL cholesterol','mg/dL',0,129],['lpa','Lipoprotein(a)','nmol/L',0,74]];
+const LAB2=[['egfr','eGFR (kidneys)','',60,999],['crea','Creatinine','mg/dL',.6,1.29],['bun','Urea nitrogen','mg/dL',7,25],['alt','ALT (liver)','U/L',9,46],['ast','AST (liver)','U/L',10,40],['alp','Alkaline phosphatase','U/L',36,130],['bili','Bilirubin','mg/dL',.2,1.2],['alb','Albumin','g/dL',3.6,5.1],['prot','Total protein','g/dL',6.1,8.1],['na','Sodium','mmol/L',135,146],['k','Potassium','mmol/L',3.5,5.3],['cl','Chloride','mmol/L',98,110],['co2','Carbon dioxide','mmol/L',20,32],['ca','Calcium','mg/dL',8.6,10.3],['tsh','TSH (thyroid)','mIU/L',.4,4.5],['psa','PSA','ng/mL',0,4],['hgb','Hemoglobin','g/dL',13.2,17.1],['hct','Hematocrit','%',39.4,51.1],['wbc','White cells','K/uL',3.8,10.8],['rbc','Red cells','M/uL',4.2,5.8],['plt','Platelets','K/uL',140,400]];
+let pasting=false;
+function results(){
+  $('day').textContent='Results';const nx=D['results/next']||{},t=today();
+  const dx=dates('dexa'),get=(c,k)=>D[c+'/'+k]||{};
+  if(S.dexa&&!dx.includes(S.dexa.date)){dx.push(S.dexa.date);dx.sort()}
+  const scan=k=>D['dexa/'+k]||{bf:S.dexa.pct};
+  const lim=(lo,hi,keep)=>keep?'keep '+keep:hi===undefined?'':hi===999&&lo?(lo===-1?'above −1':lo+' or more'):lo?lo+'–'+hi:'up to '+hi;
+  const table=(rows,ks,g,next,head)=>{ks=ks.slice(-2);const base=ks.length?+g(ks[0]).lean:0;
+    const e=v=>String(v).replace(/[&<>"]/g,'');
+    return`<table><thead><tr><th>${head}</th>${ks.map(k=>`<th>${short(k)}<br>${k.slice(0,4)}</th>`).join('')}${next?`<th>Next<br>${e(next)}</th>`:''}</tr></thead><tbody>`+
+    rows.map(([id,n,u,lo,hi])=>{const kp=id==='lean'&&base?base:0,l=lim(lo,hi,kp);
+      return`<tr><th>${n}<small>${[l,u].filter(Boolean).join(' ')}</small></th>${ks.map(k=>{const v=g(k)[id];if(v===undefined||v===null||v==='')return'<td class="n">–</td>';
+        const q=+v,c=kp?(q>=kp-.5?'g':'b'):hi===undefined?'':q>=lo&&q<=hi?'g':'b';return`<td class="${c}">${e(v)}</td>`}).join('')}${next?'<td class="n">·</td>':''}</tr>`}).join('')+'</tbody></table>'};
+  const ls=dates('labs'),nd=nx.dexaDate&&!dx.some(k=>k>=nx.dexaDate)?short(nx.dexaDate):'',nl=nx.labsFrom&&!ls.some(k=>k>=nx.labsFrom)?nx.labs||'':'',lg=k=>get('labs',k);
+  $('note').textContent=msg||(dx.length||ls.length?'Green is in range, pink is not':'Nothing here yet');
+  const open=$('res').querySelector('details')?.open;
+  $('res').innerHTML=table(SCAN,dx,scan,nd,'<h2>DEXA</h2>')+table(LAB,ls,lg,nl,'<h2>Blood</h2>')+`<details${open?' open':''}><summary>All other blood results</summary>${table(LAB2,ls,lg,nl,'')}</details><button class="add">Add results</button>${pasting?'<textarea id="pb" placeholder="Paste the link Claude gave you here"></textarea>':''}`}
+function added(t){const c=take(t,true);if(!c)return false;pasting=false;told();msg=c>0?'Results added.':'Added.';draw();return true}
+$('res').addEventListener('click',async e=>{if(!e.target.closest('.add'))return;msg='';
+  try{if(added(await navigator.clipboard.readText()))return}catch(x){}
+  pasting=true;draw();msg='';$('pb').focus();$('pb').scrollIntoView()});
+$('res').addEventListener('input',e=>{if(e.target.id==='pb'&&!added(e.target.value))$('note').textContent='That is not a results link'});
+
 // Workouts come from the workout app (../workout/), shown in its own tab. Same site, so both read the same saved data on this device.
 // Its calories are already part of Move, so they are never added again.
 const CAT={hiit:'HIIT',strength:'Strength',core:'Core',walk:'Walk',burpee:'Burpees'};
@@ -233,8 +279,8 @@ async function tick(b){
   for(const x of a)if(on)delete n[x];else if(!(x in n))n[x]=F[x][1];
   msg='';undo=null;try{const d=store.doc('eaten/'+sel);Object.keys(n).length?await d.set({i:n}):await d.delete()}catch(e){fail()}draw()}
 function draw(){
-  document.body.className=view;$('tg').setAttribute('aria-pressed',view==='gym');$('tp').setAttribute('aria-pressed',view==='plan'||view==='other');$('tw').setAttribute('aria-pressed',view==='');$('tm').setAttribute('aria-pressed',view==='move');
-  if(view==='gym')return;if(view==='other')return other();
+  document.body.className=view;$('tg').setAttribute('aria-pressed',view==='gym');$('tp').setAttribute('aria-pressed',view==='plan'||view==='other');$('tw').setAttribute('aria-pressed',view==='');$('tr').setAttribute('aria-pressed',view==='res');$('tm').setAttribute('aria-pressed',view==='move');
+  if(view==='gym')return;if(view==='res')return results();if(view==='other')return other();
   if(view==='plan'){const t=today();
     $('day').textContent=(sel===t?'Today, ':sel===add(t,1)?'Tomorrow, ':'')+nice(sel);$('next').disabled=false;
     const n=$('note'),sub=plan();n.textContent=msg||sub[0]+' · ';if(!msg){const b=document.createElement('strong');b.textContent=sub[1];n.append(b)}
@@ -376,8 +422,9 @@ $('tg').onclick=openGym;
 $('tp').onclick=()=>{view='plan';mode='kg';seen=today();go(today())};
 $('tw').onclick=()=>{view='';mode='kg';go(today())};
 $('bk').onclick=async()=>{undo=null;try{await navigator.clipboard.writeText(backup());msg='Backup link copied. Paste it in Notes.'}catch(e){msg='Could not copy the backup.'}draw()};
+$('tr').onclick=()=>{view='res';mode='kg';sel=today();buf=null;msg='';undo=null;pasting=false;draw()};
 $('tm').onclick=()=>{view='move';mode='cal';seen=today();go(calDay())};
-addEventListener('keydown',e=>{if(view==='plan'||view==='gym'||e.metaKey||e.ctrlKey||e.altKey)return;
+addEventListener('keydown',e=>{if(view==='plan'||view==='gym'||view==='res'||e.metaKey||e.ctrlKey||e.altKey)return;
   if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==='.'||e.key===',')press('.');else if(e.key==='Backspace')press('x');
   else if(e.key==='Enter'&&buf!==null){e.preventDefault();save()}});
 const roll=()=>{const t=today();if(t!==last){last=t;msg='';undo=null;pick()}draw()};
