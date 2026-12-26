@@ -171,13 +171,13 @@ body.store #sv{display:block}body.store #home{display:none}
 <div id="sheet"><div></div></div>
 <div id="toast"><span></span><button>Undo</button></div>
 <script>
-const VER='20261226011741'; // bumped on every publish
+const VER='20261226015355'; // bumped on every publish
 // load the newest version when the app is opened (phones keep old copies)
 function checkUpdate(){try{fetch(location.pathname+'?nc='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const VER='(\d+)'/);if(m&&+m[1]>+VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 const MIN=3; // items that make a trip worth it
-const S={CW:'Costco Warehouse',CB:'Costco Business Center',SP:'Sprouts',AL:'Aldi',WM:'Walmart',AP:'Apna Bazaar',AZ:'Amazon'};
-const ORDER=['CB','CW','SP','AL','WM','AP','AZ']; // Business Center first: closer drive
+const S={CW:'Costco Warehouse',CB:'Costco Business Center',SP:'Sprouts',AL:'Aldi',WM:'Walmart',WF:'Whole Foods',AP:'Apna Bazaar',AZ:'Amazon'};
+const ORDER=['CB','CW','SP','AL','WF','WM','AP','AZ']; // Business Center first: closer drive
 // [stores in preference order, names/aliases...]
 const CAT=[
  [['CB'],'meat','ribeye','ground meat','chuck roast','ribeye steak','rib eye','chuck','beef','ground beef','lamb','steak','kefta','veal','goat'],
@@ -363,6 +363,7 @@ const INFO={
  SP:{a:'Sprouts Farmers Market, 7603 Turkey Lake Rd, Orlando, FL 32819',ll:[28.4535,-81.4765],h:D7(7,22)},
  AL:{a:'ALDI, 11601 Regency Village Dr, Orlando, FL 32821',ll:[28.3895,-81.4885],h:D7(9,21)},
  WM:{a:'Walmart Supercenter, 8990 Turkey Lake Rd, Orlando, FL 32819',ll:[28.4330,-81.4720],h:D7(6,24)},
+ WF:{a:'Whole Foods Market, 8003 Turkey Lake Rd, Orlando, FL 32819',ll:[28.4502,-81.4770],h:D7(8,22)},
  AP:{a:'Apna Bazaar, S Orange Blossom Trail, Orlando, FL',ll:[28.47,-81.40],h:D7(10,21)}
 };
 const HOME={ll:[28.421,-81.507]}; // rough area; the exact address is saved on the phone only
@@ -461,7 +462,7 @@ function renderStore(){
      const row=r=>`<button class="row${onL(r.n)?'':' lt'}${r.stores.length===1?' xo':' xa'}" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`;
      return (pk.length?`<div class="sub">Picked</div>`+pk.map(r=>`<button class="row on" data-pk="${esc(r.n)}">${esc(r.n)}${mark(r.n)}</button>`).join('')+
          `<button class="addpk" ${todo.length?'':'disabled'}>${todo.length?`Add ${todo.length} to the main shopping list`:'All picked items are already on the main list'}</button>`:'')+
-       (()=>{const ex=free.filter(r=>r.stores.length===1).sort((x,y)=>x.n.localeCompare(y.n));if(!ex.length)return'<div class="empty">No products sold only here.</div>';
+       (()=>{const ex=free.filter(r=>r.stores.length===1).sort((x,y)=>x.n.localeCompare(y.n));if(!ex.length)return rows.length?'<div class="empty">No products sold only here.</div>':'';
          const sib={CW:'CB',CB:'CW'}[cur],both=sib?free.filter(r=>r.stores.length>1&&r.stores.includes(sib)).sort((x,y)=>x.n.localeCompare(y.n)):[];
          return `<div class="sub">Only at ${S[cur]}</div>`+ex.map(row).join('')+(both.length?`<div class="sub">Also at Costco</div>`+both.map(row).join(''):'')})()+
        (!rows.length?'<div class="empty">No products set up for this store yet.</div>':'');})();
@@ -493,7 +494,9 @@ function nextUnknown(){
 }
 
 // ---------- store choice: exclusive / buy from (or) / any store ----------
-const PHYS=['CW','CB','SP','AL','WM','AP'];
+const PHYS=['CW','CB','SP','AL','WF','WM','AP'];
+// items set to 'Any store' before Whole Foods existed include it too
+Object.values(st.cat).forEach(v=>{if(['CW','CB','SP','AL','WM','AP'].every(x=>v.includes(x))&&!v.includes('WF'))v.push('WF')});
 const modeOf=ss=>!ss.length?'ex':PHYS.every(s=>ss.includes(s))?'any':ss.length===1?'ex':'or';
 const SH={CW:'Costco WH',CB:'Costco BC'};const sn=s=>SH[s]||S[s];
 const orText=ss=>ss.map(sn).join(' or ');
