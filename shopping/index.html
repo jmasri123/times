@@ -158,7 +158,11 @@ body.store #sv{display:block}body.store #home{display:none}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:99px;padding:11px 8px 11px 18px;display:none;align-items:center;gap:12px;font-size:15px;z-index:6;white-space:nowrap}
 #toast.on{display:flex}
 #toast button{color:var(--ac);font-weight:700;padding:0 10px}
-</style></head><body><main>
+</style></head><body><div id="moveapp" style="position:sticky;top:0;z-index:99;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:#1c46c9;color:#fff;font:600 16px/1.35 system-ui,sans-serif"><span>This app has a new address.</span> <button style="font:inherit;color:#1c46c9;background:#fff;border:0;border-radius:8px;padding:8px 12px;margin:4px 0">Copy my move link</button></div>
+<script>document.querySelector('#moveapp button').onclick=async()=>{const o={};for(const k of ["shop.v1"]){const v=localStorage.getItem(k);if(v)o[k]=v}
+const u='https://jmasri123.github.io/shopping/#mv='+btoa(Array.from(new TextEncoder().encode(JSON.stringify(o)),c=>String.fromCharCode(c)).join('')).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const m=document.querySelector('#moveapp span');try{await navigator.clipboard.writeText(u);m.textContent='Copied. Paste it in Safari, then add it to your Home Screen.'}catch(e){m.textContent='Could not copy. Try again.'}}</script>
+<main>
 <div id="home">
   <div class="sh"><h1>Shopping</h1><button class="pin" id="items">Items</button><button class="pin" id="recipes">Recipes</button><button class="pin" id="here">📍 I'm at…</button></div>
   <form id="add"><textarea id="in" rows="1" placeholder="Milk, eggs, onions…" autocomplete="off" enterkeyhint="done"></textarea><button type="button" id="browse" aria-label="Browse pictures"><svg viewBox="0 0 24 24"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></button><button type="button" id="mic" hidden aria-label="Dictate"><svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1A7 7 0 0 0 19 12z"/></svg></button><button aria-label="Add"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button><div class="sug" id="sug"></div></form>
